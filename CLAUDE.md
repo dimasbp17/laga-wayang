@@ -30,7 +30,7 @@ src/
 ## Layar judul
 - Urutan: gunungan di kelir terangkat → pahlawan masuk → logo → "Tekan tombol apa saja" → menu. Pembuka hanya diputar sekali per kunjungan (`opened` di `store.ts`).
 - `TitleScene` menghitung semua letak dari waktu `t` (`LIFT`, `LOGO`, `END`, `at` tiap pahlawan di `CAST`); logo & menu di `ui/Title.tsx`, gayanya di `index.css`.
-- Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Tiap sisi punya deretan pahlawan lengkap yang selalu tampil dan bisa diganti kapan saja, tanpa giliran atau kunci pilihan (permintaan user, supaya pemain tidak bingung). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
+- Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Memilihnya bergiliran seperti PES (permintaan user): kiri dulu, Enter mengunci, lalu kanan, lalu mulai; A/D dan panah sama-sama menggerakkan sisi yang sedang memilih, Esc mundur satu langkah, mengetuk wajah di sisi lain memindahkan giliran (`turn` di `Pick.tsx`, `setTurn`/`lock` di `SelectScene`). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
 - Huruf logo & menu: Berkshire Swash; huruf lain: Baloo 2.
 
 ## Akhir ronde & laga

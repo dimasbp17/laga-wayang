@@ -50,6 +50,8 @@ export class SelectScene extends Phaser.Scene {
   private t = 0
   private debt = 0
   private turn = 0
+  /** Yang sedang memilih (0/1); 2 = keduanya siap. Yang belum gilirannya tampil redup. */
+  private pick: 0 | 1 | 2 = 0
   private clashT = -1
   private onClash: (() => void) | null = null
 
@@ -63,6 +65,7 @@ export class SelectScene extends Phaser.Scene {
     this.t = this.debt = 0
     this.clashT = -1
     this.onClash = null
+    this.pick = 0
   }
 
   create() {
@@ -113,11 +116,21 @@ export class SelectScene extends Phaser.Scene {
     this.dress(s)
   }
 
+  setTurn(turn: 0 | 1 | 2) {
+    this.pick = turn
+  }
+
+  /** Pilihan dikunci: selalu ada bunyi & percikan, walau pahlawannya sedang beraksi */
+  lock(side: 0 | 1) {
+    if (this.ready()) this.demo(side, true)
+  }
+
   /** Pahlawan memeragakan jurusnya */
-  private demo(side: 0 | 1) {
+  private demo(side: 0 | 1, locked = false) {
     const s = this.sides[side]
-    if (s.f.act || this.clashT >= 0) return
-    s.f.act = demoOf(s.f)
+    if ((s.f.act && !locked) || this.clashT >= 0) return
+    s.wait = 0
+    s.f.act ??= demoOf(s.f)
     playTitle('kunci')
     const [x, y] = this.spot(side)
     this.fx.shake = 6
@@ -219,8 +232,10 @@ export class SelectScene extends Phaser.Scene {
         .setAlpha(part(s.t, 0.12))
       const fit = (FIT[s.f.hero.id] ?? 1) / view.scale
       s.v.image.setScale(fit, fit * (1 + Math.sin(t * 1.9 + i * 2) * 0.005))
+      const dim = i > this.pick
+      s.v.image.setTint(dim ? 0x6f6480 : 0xffffff)
       s.shade.setPosition(x, y + 26).setScale((size * 0.72) / KAYON_RES)
-      s.light.setPosition(x, y - 66 * size).setScale(size * 3.4, size * 3.4).setTint(rgb(s.f.hero.color)).setAlpha((act ? 0.6 : 0.36) + Math.sin(t * 2.4 + i) * 0.04)
+      s.light.setPosition(x, y - 66 * size).setScale(size * 3.4, size * 3.4).setTint(rgb(s.f.hero.color)).setAlpha((act ? 0.6 : dim ? 0.12 : 0.36) + Math.sin(t * 2.4 + i) * 0.04)
     })
     this.bits.clear()
     paintBits(this.bits, fx.bits)

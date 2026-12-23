@@ -254,6 +254,11 @@ button:disabled {
   font-size: clamp(12px, 2.2vmin, 16px);
   line-height: 1.25;
 }
+/* Giliran: yang sedang memilih menyala, yang belum gilirannya meredup */
+.plat { transition: opacity 180ms, filter 180ms, box-shadow 180ms; }
+.plat[data-giliran='kini'] { box-shadow: 0 0 0 2px var(--p), 0 0 26px color-mix(in srgb, var(--p) 55%, transparent); }
+.plat[data-giliran='nanti'] { opacity: 0.5; filter: saturate(0.4); }
+.plat .siap { padding: 0 9px; border-radius: 5px; background: var(--p); color: #2a1a1e; font-size: 0.85em; }
 .plat[data-sisi='0'] { left: var(--tepi); }
 .plat[data-sisi='1'] { right: var(--tepi); text-align: right; }
 .plat .siapa {

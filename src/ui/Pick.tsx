@@ -45,12 +45,17 @@ export function Pick() {
   const { mode, level, heroes, set } = useLaga()
   const solo = mode === 'komputer'
   const [clash, setClash] = useState(false)
+  /** Yang sedang memilih: 0 = kiri, 1 = kanan, 2 = keduanya sudah siap */
+  const [turn, setTurn] = useState<Side | 2>(0)
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => showSelect(heroes), [])
+  useEffect(() => selectScene()?.setTurn(turn), [turn])
 
   const choose = (side: Side, id: HeroId) => {
     if (clash) return
+    // Mengetuk wajah di sisi lain langsung memindahkan giliran ke sana
+    setTurn(side)
     if (heroes[side] !== id) {
       set({ heroes: side ? [heroes[0], id] : [id, heroes[1]] })
       playTitle('pilih')
@@ -68,7 +73,19 @@ export function Pick() {
     if (!scene || matchMedia('(prefers-reduced-motion: reduce)').matches) go('fight')
     else scene.clash(() => go('fight'))
   }
-  const back = () => !clash && go('title')
+  /** Kunci pilihan & pindah giliran; kalau keduanya sudah siap, mulai laga */
+  const confirm = () => {
+    if (clash) return
+    if (turn === 2) return start()
+    selectScene()?.lock(turn)
+    setTurn(turn ? 2 : 1)
+  }
+  /** Mundur satu langkah; dari giliran pertama kembali ke layar judul */
+  const back = () => {
+    if (clash) return
+    if (turn) setTurn(turn === 2 ? 1 : 0)
+    else go('title')
+  }
 
   const move = (side: Side, code: string) => {
     const tiles = [...root.current!.querySelectorAll<HTMLElement>(`[data-sisi="${side}"] .wajah:not(.acak)`)]
@@ -82,12 +99,12 @@ export function Pick() {
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const { code } = e
-    if (/^Key[WASD]$/.test(code)) move(0, code)
-    else if (code.startsWith('Arrow')) move(1, code)
-    else if (e.repeat) return
+    if (/^(Key[WASD]|Arrow\w+)$/.test(code)) {
+      if (turn < 2) move(turn as Side, code)
+    } else if (e.repeat) return
     else if (code === 'Escape' || code === 'Backspace') back()
     // Tombol yang dipilih lewat Tab tetap bekerja seperti biasa
-    else if (['Enter', 'NumpadEnter', 'Space'].includes(code) && !(document.activeElement instanceof HTMLButtonElement)) start()
+    else if (['Enter', 'NumpadEnter', 'Space'].includes(code) && !(document.activeElement instanceof HTMLButtonElement)) confirm()
     else return
     e.preventDefault()
   }
@@ -101,19 +118,20 @@ export function Pick() {
 
   const names = solo ? ['Pahlawanmu', 'Lawan'] : ['Pemain 1', 'Pemain 2']
   const touch = matchMedia('(pointer: coarse)').matches
+  const title = turn === 2 ? 'Siap bertarung!' : solo ? (turn ? 'Pilih lawan' : 'Pilih pahlawanmu') : `Giliran pemain ${turn + 1}`
   return (
     <div
       ref={root}
       className="pilih"
       data-adu={clash || undefined}
-      // Setelah diklik, fokus dilepas supaya Enter memulai laga, bukan menekan tombol tadi lagi
+      // Setelah diklik, fokus dilepas supaya Enter mengunci pilihan, bukan menekan tombol tadi lagi
       onClick={(e) => e.detail > 0 && (document.activeElement as HTMLElement | null)?.blur()}
     >
       <header>
         <button type="button" className="ikon" aria-label="Kembali" onClick={back}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14.5 5l-7 7 7 7" /></svg>
         </button>
-        <h1>Pilih pahlawan</h1>
+        <h1 aria-live="polite">{title}</h1>
         <div className="saklar" role="group" aria-label="Cara bermain">
           {(['komputer', 'berdua'] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => !clash && set({ mode: m })}>
@@ -128,10 +146,10 @@ export function Pick() {
       {([0, 1] as const).map((side) => {
         const hero = HEROES[heroes[side]]
         return (
-          <section key={side} className="plat" data-sisi={side} style={{ '--p': COLORS[side] } as CSSProperties} aria-label={names[side]}>
+          <section key={side} className="plat" data-sisi={side} data-giliran={side === turn ? 'kini' : side < turn ? 'siap' : 'nanti'} style={{ '--p': COLORS[side] } as CSSProperties} aria-label={names[side]}>
             <div className="siapa">
               {names[side]}
-              {!touch && <kbd>{side ? '← →' : 'A D'}</kbd>}
+              {side < turn ? <b className="siap">✓ Siap</b> : side === turn && !touch && <kbd>← → lalu Enter</kbd>}
             </div>
             <div className="deret" style={{ '--n': HERO_LIST.length + 1 } as CSSProperties}>
               {HERO_LIST.map((h) => (
@@ -172,8 +190,8 @@ export function Pick() {
           </>
         )}
         {!solo && touch && <p className="petunjuk">Mode 2 pemain butuh keyboard</p>}
-        <button type="button" className="papan papan-siap" onClick={start}>
-          <span><b>Mulai laga!</b></span>
+        <button type="button" className="papan papan-siap" onClick={confirm}>
+          <span><b>{turn === 2 ? 'Mulai laga!' : `Pilih ${HEROES[heroes[turn]].name}`}</b></span>
         </button>
       </div>
     </div>
