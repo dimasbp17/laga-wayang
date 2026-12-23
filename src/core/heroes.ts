@@ -118,9 +118,9 @@ export const HEROES: Record<HeroId, Hero> = {
       skill: {
         name: 'Kutang Antakusuma', dur: 86, inv: [0, 14], dive: { at: 26, land: 60, speed: 21, slam: true },
         motion: [{ from: 0, to: 25, vx: 0, vy: -11, float: true }],
-        hits: [{ from: 60, to: 65, x: -90, w: 180, y: -110, h: 125, dmg: 14, stun: 32, kb: [9, -8], knock: true }],
+        hits: [{ from: 60, to: 65, x: -90, w: 180, y: -110, h: 125, dmg: 12, stun: 32, kb: [9, -8], knock: true }],
       },
-      skill2: cast('Otot Kawat Balung Wesi', { id: 'otot', dur: 180, taken: 0.6, sturdy: true }),
+      skill2: cast('Otot Kawat Balung Wesi', { id: 'otot', dur: 240, taken: 0.6, sturdy: true }),
       ulti: {
         name: 'Brajamusti', dur: 50, armor: [4, 22],
         motion: [{ from: 0, to: 11, vx: 0 }, { from: 12, to: 21, vx: 11, vy: 0, float: true }],
@@ -148,7 +148,7 @@ export const HEROES: Record<HeroId, Hero> = {
     trait: 'Pancanaka menembus separuh tangkisan',
     hp: 203, speed: 3.65, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 165, skill2: 285 },
     moves: {
-      ...lights(6, 62, 8),
+      ...lights(6, 62, 6),
       skill: {
         name: 'Kuku Pancanaka', dur: 44,
         motion: [{ from: 0, to: 12, vx: 0 }, { from: 13, to: 21, vx: 10 }],
@@ -157,7 +157,7 @@ export const HEROES: Record<HeroId, Hero> = {
       skill2: {
         name: 'Gada Rujakpala', dur: 74, armor: [0, 40], groundOnly: true,
         motion: [{ from: 0, to: 7, vx: 0 }, { from: 8, to: 8, vy: -8.6 }],
-        hits: [{ from: 36, to: 41, x: -40, w: 150, y: -120, h: 130, dmg: 7, stun: 34, kb: [6, -9], knock: true }],
+        hits: [{ from: 36, to: 41, x: -40, w: 150, y: -120, h: 130, dmg: 5, stun: 34, kb: [6, -9], knock: true }],
         shots: [{ at: 36, kind: 'wave' }],
       },
       ulti: castUlti('Bandung Bandawasa', { id: 'bandung', dur: 360, power: 1.5 }),
@@ -170,12 +170,12 @@ export const HEROES: Record<HeroId, Hero> = {
     trait: 'Paling lincah, bisa loncat dua kali',
     hp: 169, speed: 5.8, jump: 13.8, airJumps: 1, w: 42, h: 98, cooldown: { skill: 295, skill2: 265 },
     moves: {
-      ...lights(5, 70, 2),
+      ...lights(5, 66, 3),
       // Loncat tinggi, lalu tendangan menukik ke lawan
       skill: {
         name: 'Lompatan Bayu', dur: 58, dive: { at: 18, land: 42, speed: 19 },
         motion: [{ from: 0, to: 3, vx: 0 }, { from: 4, to: 17, vx: 2.5, vy: -11.5, float: true }],
-        hits: [{ from: 18, to: 44, x: -24, w: 78, y: -80, h: 88, dmg: 13, stun: 28, kb: [8, -6], knock: true }],
+        hits: [{ from: 18, to: 44, x: -24, w: 78, y: -80, h: 88, dmg: 17, stun: 28, kb: [8, -6], knock: true }],
       },
       skill2: {
         name: 'Hanoman Obong', dur: 46, armor: [10, 24], motion: [{ from: 0, to: 34, vx: 0 }],
@@ -186,15 +186,15 @@ export const HEROES: Record<HeroId, Hero> = {
       },
       ulti: castUlti('Triwikrama', { id: 'raksasa', dur: 360, power: 1.4, size: 1.4, pace: 0.6 }),
     },
-    ai: { light: 66, skill: [70, 330], skill2: [0, 85], ulti: [0, 260], keep: 0 },
+    ai: { light: 62, skill: [70, 330], skill2: [0, 85], ulti: [0, 260], keep: 0 },
     stats: { kuat: 3, cepat: 5, tahan: 3 },
   },
   rahwana: {
     id: 'rahwana', name: 'Rahwana', title: 'Raja raksasa Alengka', color: '#8A3FC0',
     trait: 'Pancasona: bangkit lagi kalau tumbang',
-    hp: 176, speed: 3.65, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 285, skill2: 595 },
+    hp: 176, speed: 3.65, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 240, skill2: 680 },
     moves: {
-      ...lights(5, 76, 8),
+      ...lights(6, 70, 8),
       skill: {
         name: 'Pedang Candrasa', dur: 60,
         motion: [{ from: 0, to: 10, vx: 0 }, { from: 11, to: 17, vx: 8 }, { from: 25, to: 31, vx: 8 }],
@@ -210,7 +210,7 @@ export const HEROES: Record<HeroId, Hero> = {
       },
       ulti: { ...castUlti('Pancasona', { id: 'pancasona', dur: 480, revive: 0.3 }), once: true },
     },
-    ai: { light: 72, skill: [50, 190], skill2: [90, 330], ulti: [0, 900], keep: 0, ultiBelow: 0.24 },
+    ai: { light: 66, skill: [50, 190], skill2: [90, 330], ulti: [0, 900], keep: 0, ultiBelow: 0.24 },
     stats: { kuat: 5, cepat: 2, tahan: 4 },
   },
   karna: {
