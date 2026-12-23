@@ -2,10 +2,10 @@ import Phaser from 'phaser'
 import { LINE } from '../art/hero'
 import { newMind, think, type Level } from '../core/ai'
 import type { HeroId } from '../core/heroes'
-import { GROUND, newMatch, PLATFORMS, step, type Input, type World } from '../core/logic'
+import { GROUND, isHidden, newMatch, PLATFORMS, sizeOf, step, type Input, type World } from '../core/logic'
 import { Backdrop } from './Backdrop'
 import { FighterView } from './FighterView'
-import { advance, newFx, paintBits, react, type Fx } from './fx'
+import { advance, AURA, newFx, paintBits, react, type Fx } from './fx'
 import { fitView, onResize, rgb, setProp, type View } from './paint'
 import { playEvents } from './sounds'
 
@@ -31,6 +31,8 @@ export class ArenaScene extends Phaser.Scene {
   view!: View
   private mind = newMind()
   private debt = 0
+  /** Besar badan yang tampil, bergerak pelan menuju ukuran sebenarnya */
+  private grow: [number, number] = [1, 1]
   private time_ = 0
   private back!: Backdrop
   private views!: [FighterView, FighterView]
@@ -49,6 +51,7 @@ export class ArenaScene extends Phaser.Scene {
     this.mind = newMind()
     this.debt = this.time_ = 0
     this.shots = []
+    this.grow = [1, 1]
   }
 
   create() {
@@ -90,7 +93,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private paint() {
-    const { world: w, fx, view, under, over, time_: time } = this
+    const { world: w, fx, view, under, over, session, time_: time } = this
     this.back.update(time)
     this.cameras.main.setScroll(view.left - Math.sin(time * 90) * fx.shake * 0.6, view.top - Math.cos(time * 70) * fx.shake * 0.5)
 
@@ -99,16 +102,26 @@ export class ArenaScene extends Phaser.Scene {
     w.f.forEach((f, i) => {
       const low = PLATFORMS.find((p) => f.x > p.x && f.x < p.x + p.w && f.y <= p.y + 1)?.y ?? GROUND
       const k = Math.max(0.35, 1 - (low - f.y) / 300)
-      under.fillStyle(0x1e0c1e, 0.35).fillEllipse(f.x, low + 1, 60 * k, 12 * k)
+      const size = (this.grow[i] += (sizeOf(f) - this.grow[i]) * 0.16)
+      // Yang menghilang tinggal bayangan samar bagi pemainnya sendiri, dan nyaris tak tampak bagi lawannya
+      const hidden = isHidden(f)
+      const mine = !hidden || (session.level !== null && i === 0)
+      if (mine) under.fillStyle(0x1e0c1e, hidden ? 0.15 : 0.35).fillEllipse(f.x, low + 1, 60 * k * size, 12 * k * size)
+      if (f.buff && !hidden) {
+        // Aura di belakang badan; berkedip saat hampir habis
+        const glow = f.buff.t < 60 && w.t % 12 < 5 ? 0.06 : 0.17 + Math.sin(time * 7) * 0.04
+        const mid = f.y - f.hero.h * 0.52 * size
+        for (const r of [1.25, 1]) under.fillStyle(rgb(AURA[f.buff.def.id]), glow).fillEllipse(f.x, mid, 104 * r * size, 150 * r * size)
+      }
 
       const v = this.views[i]
-      v.draw(f, time)
+      v.draw(f, time, size)
       // Yang sedang menyerang tampil paling depan
-      v.image.setAlpha(f.inv > 0 && w.t % 8 < 3 ? 0.45 : 1).setDepth(f.act && !w.f[i ? 0 : 1].act ? 2 : 1)
+      v.image.setAlpha(hidden ? (mine ? 0.32 : 0.07) : f.inv > 0 && w.t % 8 < 3 ? 0.45 : 1).setDepth(f.act && !w.f[i ? 0 : 1].act ? 2 : 1)
 
       // Penanda pemain, supaya jelas walau pahlawannya sama
-      if (f.hp <= 0) return
-      const y = f.y - f.hero.h * 1.5
+      if (f.hp <= 0 || !mine) return
+      const y = f.y - f.hero.h * 1.5 * size
       over.fillStyle(rgb(LINE)).fillTriangle(f.x - 12, y - 5, f.x + 12, y - 5, f.x, y + 11)
       over.fillStyle(i ? 0x66d9e8 : 0xffd43b).fillTriangle(f.x - 7, y - 2, f.x + 7, y - 2, f.x, y + 7)
     })

@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import { GOLD, LINE } from '../art/hero'
-import { FULL } from '../core/logic'
+import { canUlti, FULL } from '../core/logic'
 import type { ArenaScene } from './ArenaScene'
+import { AURA } from './fx'
 import { onResize, rgb } from './paint'
 
 type Text = Phaser.GameObjects.Text
@@ -84,16 +85,11 @@ export class HudScene extends Phaser.Scene {
       const k = f.hp / f.hero.hp
       this.bar(x, 18, len, 21, k, k > 0.5 ? 0x51cf66 : k > 0.25 ? 0xffc93c : 0xff5c5c, right, fx.ghost[i])
       const full = f.energy >= FULL
-      this.bar(x + (right ? len * 0.35 : 0), 48, len * 0.65, 9, f.energy / FULL, full ? (w.t % 20 < 10 ? 0xfff3b0 : rgb(GOLD)) : 0x4dabf7, right)
+      this.bar(x + (right ? len * 0.35 : 0), 48, len * 0.65, 9, f.energy / FULL, !canUlti(f) ? 0x868e96 : full ? (w.t % 20 < 10 ? 0xfff3b0 : rgb(GOLD)) : 0x4dabf7, right)
       if (f.poise < FULL) this.bar(x + (right ? len * 0.7 : 0), 64, len * 0.3, 4, f.poise / FULL, 0xced4da, right)
       this.put(this.names[i], `${f.hero.name}${session.labels[i]}`, right ? vw - 18 : 18, 88, right ? 1 : 0)
-      // Permata hijau = kesempatan bangkit masih ada
-      if (f.hero.revive) {
-        const cx = right ? x + len * 0.35 - 14 : x + len * 0.65 + 14
-        const gem = (r: number, color: number) => g.fillStyle(color).fillTriangle(cx - r, 53, cx + r, 53, cx, 53 - r * 1.3).fillTriangle(cx - r, 53, cx + r, 53, cx, 53 + r * 1.3)
-        gem(10, rgb(LINE))
-        gem(6.5, f.revived ? EMPTY : 0x37d67a)
-      }
+      // Sisa waktu efek berjangka, di bawah nama
+      if (f.buff) this.bar(x + (right ? len * 0.6 : 0), 100, len * 0.4, 6, f.buff.t / f.buff.def.dur, rgb(AURA[f.buff.def.id]), right)
       for (let n = 0; n < 2; n++) {
         const cx = right ? x + 12 + n * 24 : x + len - 12 - n * 24
         g.fillStyle(rgb(LINE)).fillCircle(cx, 53, 10.5)

@@ -43,6 +43,9 @@ export function playEvents(events: GameEvent[]) {
     } else if (k === 'revive') {
       gong(0.55)
       saron([220, 293.7, 440, 587.3, 880], 0.09)
+    } else if (k === 'buff') {
+      osc('triangle', 330, { vol: 0.22, dur: 0.45 }, 880)
+      osc('sine', 110, { vol: 0.3, dur: 0.4 }, 220)
     } else if (k === 'ulti') saron([293.7, 349.2, 440, 587.3], 0.07)
     else if (k === 'round') gong(0.4)
     else if (k === 'fight') saron([440, 587.3], 0.09)

@@ -33,7 +33,7 @@ interface Actor {
 }
 const CAST: Actor[] = [
   { id: 'gatotkaca', wide: [178, 232, 1.3], tall: [345, 200, 1.3], at: 1.75, from: [-500, -260], pose: (f) => Object.assign(f, { ground: false, gliding: true, vy: 1, vx: 5 }) },
-  { id: 'hanoman', wide: [806, 222, 1.3], tall: [625, 200, 1.3], at: 1.95, from: [500, -260], pose: (f) => Object.assign(f, { ground: false, vx: -3, act: { id: 'ulti', t: 34, done: [] } }) },
+  { id: 'hanoman', wide: [806, 222, 1.3], tall: [625, 200, 1.3], at: 1.95, from: [500, -260], pose: (f) => Object.assign(f, { ground: false, vx: -3, act: { id: 'skill2', t: 22, done: [] } }) },
   { id: 'arjuna', wide: [172, 512, 1.9], tall: [310, 480, 1.75], at: 2.15, from: [-520, 0], pose: (f) => (f.act = { id: 'ulti', t: 24, done: [] }) },
   { id: 'bima', wide: [800, 516, 1.8], tall: [656, 482, 1.6], at: 2.4, from: [520, 0], pose: () => {} },
 ]

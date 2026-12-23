@@ -82,23 +82,25 @@ const KICK_B = P([-40, 40], [-80, 30], [96, -4], [10, -70], -30, 0)
 
 /** Pose kunci: [frame, pose] */
 const MOVES: Record<string, Keys> = {
+  // Jurus yang memberi efek pada diri sendiri: menghimpun tenaga, lalu membentangkan tangan
+  buff: [[0, STAND], [9, P([20, 100], [10, 100], [40, -56], [-26, -40], 12, 14)], [14, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [20, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [28, STAND]],
   light1: [[0, STAND], [4, WIND], [8, PUNCH], [13, PUNCH], [20, STAND]],
   light2: [[0, PUNCH], [4, WIND], [8, CROSS], [13, CROSS], [20, STAND]],
   light3: [[0, CROSS], [7, UPPER_A], [13, UPPER_B], [20, UPPER_B], [32, STAND]],
   air: [[0, STAND], [4, KICK_A], [8, KICK_B], [16, KICK_B], [24, STAND]],
-  'gatotkaca.skill': [[0, STAND], [8, P([-95, 80], [70, 40], [40, -50], [-24, -30], -10, 12)], [12, P([92, 0], [-60, 50], [50, -30], [-58, -6], 30, 6)], [26, P([92, 0], [-60, 50], [50, -30], [-58, -6], 30, 6)], [42, STAND]],
-  'gatotkaca.ulti': [[0, P([20, 40], [20, 40], [46, -70], [-10, -60], 10, 18)], [6, P([170, 0], [-10, 10], [4, -6], [-14, -4], 0, 0)], [25, P([170, 0], [-10, 10], [4, -6], [-14, -4], 0, 0)], [30, P([176, 0], [160, 0], [-8, -8], [8, -20], 0, 0, 125)], [59, P([176, 0], [160, 0], [-8, -8], [8, -20], 0, 0, 125)], [60, OVER_B], [70, OVER_B], [86, STAND]],
-  'arjuna.skill': [[0, STAND], [6, AIM], [12, AIM], [14, LOOSE], [22, LOOSE], [32, STAND]],
+  'gatotkaca.skill': [[0, P([20, 40], [20, 40], [46, -70], [-10, -60], 10, 18)], [6, P([170, 0], [-10, 10], [4, -6], [-14, -4], 0, 0)], [25, P([170, 0], [-10, 10], [4, -6], [-14, -4], 0, 0)], [30, P([176, 0], [160, 0], [-8, -8], [8, -20], 0, 0, 125)], [59, P([176, 0], [160, 0], [-8, -8], [8, -20], 0, 0, 125)], [60, OVER_B], [70, OVER_B], [86, STAND]],
+  'gatotkaca.ulti': [[0, STAND], [10, P([-95, 80], [70, 40], [40, -50], [-24, -30], -10, 12)], [13, P([92, 0], [-60, 50], [50, -30], [-58, -6], 30, 6)], [28, P([92, 0], [-60, 50], [50, -30], [-58, -6], 30, 6)], [50, STAND]],
+  'arjuna.skill': [[0, STAND], [6, AIM], [12, AIM], [14, LOOSE], [18, AIM], [20, AIM], [22, LOOSE], [26, AIM], [28, AIM], [30, LOOSE], [37, LOOSE], [46, STAND]],
   'arjuna.ulti': [[0, STAND], [10, AIM], [29, AIM], [31, LOOSE], [46, LOOSE], [62, STAND]],
   'bima.skill': [[0, STAND], [10, P([-30, 110], [60, 50], [44, -56], [-26, -32], -6, 14)], [14, P([86, 4], [-60, 40], [58, -36], [-56, -6], 26, 8)], [24, P([86, 4], [-60, 40], [58, -36], [-56, -6], 26, 8)], [44, STAND]],
-  'bima.ulti': [[0, STAND], [8, P([40, 30], [40, 30], [48, -76], [-14, -60], 16, 20)], [16, OVER_A], [31, OVER_A], [36, OVER_B], [52, OVER_B], [74, STAND]],
+  'bima.skill2': [[0, STAND], [8, P([40, 30], [40, 30], [48, -76], [-14, -60], 16, 20)], [16, OVER_A], [31, OVER_A], [36, OVER_B], [52, OVER_B], [74, STAND]],
   // Dua tebasan pedang: dari atas ke bawah, lalu menyabet ke atas
   'rahwana.skill': [[0, STAND], [9, OVER_A], [15, OVER_B], [21, P([24, -10], [-50, 40], [46, -50], [-34, -20], 24, 12)], [30, P([138, 4], [-60, 40], [34, -14], [-44, -6], -4, 0)], [35, P([150, 6], [-60, 40], [30, -12], [-40, -6], -8, 0)], [48, STAND]],
-  'rahwana.ulti': [[0, STAND], [12, P([20, 100], [10, 100], [40, -56], [-26, -40], 12, 14)], [24, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [80, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [98, STAND]],
+  'rahwana.skill2': [[0, STAND], [12, P([20, 100], [10, 100], [40, -56], [-26, -40], 12, 14)], [24, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [80, P([118, 16], [-118, -16], [34, -20], [-36, -8], -8, 0)], [98, STAND]],
   'karna.skill': [[0, STAND], [8, AIM], [16, AIM], [18, LOOSE], [27, LOOSE], [38, STAND]],
-  'karna.ulti': [[0, STAND], [14, AIM], [41, AIM], [44, LOOSE], [62, LOOSE], [80, STAND]],
-  'hanoman.skill': [[0, STAND], [5, KICK_A], [8, KICK_B], [28, KICK_B], [38, STAND]],
-  'hanoman.ulti': [[0, STAND], [10, P([10, 60], [10, 60], [46, -70], [-14, -60], 20, 18)], [14, P([92, 0], [-92, 0], [30, -40], [-30, -20], 0, 4)], [72, P([92, 0], [-92, 0], [30, -40], [-30, -20], 0, 4)], [84, STAND]],
+  'karna.ulti': [[0, STAND], [14, AIM], [59, AIM], [62, LOOSE], [80, LOOSE], [98, STAND]],
+  'hanoman.skill': [[0, STAND], [4, UPPER_A], [9, P([150, 10], [130, 20], [6, -8], [-16, -10], 4, 0)], [17, KICK_A], [21, KICK_B], [41, KICK_B], [46, UPPER_A], [58, STAND]],
+  'hanoman.skill2': [[0, STAND], [8, P([10, 60], [10, 60], [46, -70], [-14, -60], 20, 18)], [12, P([92, 0], [-92, 0], [30, -40], [-30, -20], 0, 4)], [33, P([92, 0], [-92, 0], [30, -40], [-30, -20], 0, 4)], [46, STAND]],
 }
 
 function sample(keys: Keys, t: number): Pose {
@@ -116,7 +118,7 @@ function sample(keys: Keys, t: number): Pose {
 /** Pose serangan pada frame `t`. Gerakan yang lebih lambat memakai pose yang sama, direntangkan. */
 function poseAct(f: Fighter, t: number): Pose {
   const { id } = f.act!
-  const keys = MOVES[`${f.hero.id}.${id}`] ?? MOVES[id] ?? MOVES.light3
+  const keys = MOVES[`${f.hero.id}.${id}`] ?? (f.hero.moves[id].buff && MOVES.buff) ?? MOVES[id] ?? MOVES.light3
   return sample(keys, (t / f.hero.moves[id].dur) * keys[keys.length - 1][0])
 }
 
@@ -191,8 +193,8 @@ const LOOKS: Record<HeroId, Look> = {
   },
 }
 const GOLD_HI = '#FFE99A'
-/** Pemanah: busur di tangan jauh, keris di tangan dekat. Angka = frame anak panah lepas. */
-const ARCHERS: Partial<Record<HeroId, { skill: number; ulti: number }>> = { arjuna: { skill: 13, ulti: 30 }, karna: { skill: 17, ulti: 42 } }
+/** Pemanah: busur di tangan jauh, keris di tangan dekat. Anak panahnya mengikuti `shots` di `heroes.ts`. */
+const ARCHERS: Partial<Record<HeroId, true>> = { arjuna: true, karna: true }
 
 const rad = (d: number) => (d * Math.PI) / 180
 const ARM = [19, 18] as const
@@ -435,7 +437,7 @@ export function demonHead(c: C) {
 /** Kipas sepuluh wajah saat Dasamuka; wajah yang sudah melesat hilang dari kipas. Dalam satuan dunia. */
 function tenFaces(c: C, f: Fighter) {
   const { t } = f.act!
-  const { shots } = f.hero.moves.ulti
+  const { shots } = f.hero.moves.skill2
   for (let m = 0; m < 10; m++) {
     const grow = Math.min(1, (t - 4 - m * 1.4) / 8)
     if (grow <= 0 || t >= shots![9 - m].at) continue
@@ -544,7 +546,8 @@ function weapon(c: C, id: HeroId, j: Joint, f: Fighter | null, hand: 'F' | 'B') 
   const shooting = !!loose && (act === 'skill' || act === 'ulti')
   inJoint(c, j, () => {
     if (loose && hand === 'B') {
-      const drawn = shooting && f!.act!.t < loose[act]
+      // Tali ditarik sampai anak panah berikutnya lepas
+      const drawn = shooting && f!.hero.moves[act].shots!.some((s, n, all) => f!.act!.t < s.at && (!n || f!.act!.t > all[n - 1].at + 3))
       const nock = drawn ? -31 : -6
       stroke(c, `M-37 -7L0 ${nock}L37 -7`, '#FFF3D6', 1.4)
       // Busur lengkung ganda berujung emas
@@ -562,7 +565,7 @@ function weapon(c: C, id: HeroId, j: Joint, f: Fighter | null, hand: 'F' | 'B') 
         if (hot) glow(c, 0, 30, act === 'ulti' ? (surya ? 44 : 24) : 18, surya ? '255, 140, 50' : '255, 214, 102')
       }
     } else if (id === 'rahwana' && hand === 'F') {
-      if (act === 'ulti') return
+      if (act === 'skill2') return
       // Pedang Candrasa: bilah lebar melengkung seperti bulan sabit
       if (act === 'skill') glow(c, 4, 40, 40, '190, 120, 255')
       shape(c, 'M-4.4 8C-7 24 -5 42 6 56C11 62 17 65 23 65C17 58 14.6 51 14 43C13 30 10 18 5 8Z', '#E9E4F6', 3.2)
@@ -594,7 +597,7 @@ function weapon(c: C, id: HeroId, j: Joint, f: Fighter | null, hand: 'F' | 'B') 
         shape(c, 'M-6 69H6L0 79Z', GOLD, 2.4)
         dot(c, 1, 52, 2.6, '#E03131', 1.6)
       }
-    } else if (id === 'gatotkaca' && hand === 'F' && act === 'skill') glow(c, 0, 5, 34, '255, 200, 70')
+    } else if (id === 'gatotkaca' && hand === 'F' && act === 'ulti') glow(c, 0, 5, 46, '255, 200, 70')
   })
 }
 
@@ -758,7 +761,7 @@ function trail(c: C, id: HeroId, f: Fighter) {
   const act = f.act!
   const key = `${id}.${act.id}`
   const hit = f.hero.moves[act.id].hits.find((h) => act.t >= h.from - 3 && act.t <= h.to + 4)
-  if (!hit || (!act.id.startsWith('light') && act.id !== 'air' && key !== 'bima.ulti' && key !== 'rahwana.skill')) return
+  if (!hit || (!act.id.startsWith('light') && act.id !== 'air' && key !== 'bima.skill2' && key !== 'rahwana.skill')) return
   const foot = act.id === 'air'
   const back = act.id === 'light2'
   const long = id === 'bima' && !back ? 66 : id === 'rahwana' && !back ? 62 : ARCHERS[id] && !back ? 42 : 10
@@ -806,7 +809,7 @@ export function drawHero(c: C, id: HeroId, pose: Pose, time: number, f: Fighter 
   c.save()
   c.lineCap = 'round'
   c.lineJoin = 'round'
-  if (id === 'rahwana' && f?.act?.id === 'ulti') tenFaces(c, f)
+  if (id === 'rahwana' && f?.act?.id === 'skill2') tenFaces(c, f)
   c.scale(look.scale, look.scale)
   if (pose.rot) {
     // Berputar di sekitar pinggang; badan rebah diturunkan ke lantai
@@ -816,7 +819,7 @@ export function drawHero(c: C, id: HeroId, pose: Pose, time: number, f: Fighter 
     c.translate(0, 54)
   }
 
-  if (id === 'hanoman') tail(c, hipY, time, f?.act?.id === 'ulti', look)
+  if (id === 'hanoman') tail(c, hipY, time, f?.act?.id === 'skill2', look)
   const flap = Math.sin(time * 5) * 2.4
   if (id !== 'gatotkaca') ribbon(c, -g.w * 0.7, hipY - 1, -13 - vx * 3.4 + flap, 34 - Math.abs(vx) * 1.8 - vy * 2.4, 30, look.sash, flap)
   if (id === 'gatotkaca') {

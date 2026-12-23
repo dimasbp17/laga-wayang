@@ -18,10 +18,35 @@ export interface Hit {
   kb: [number, number]
   /** Menjatuhkan lawan */
   knock?: boolean
-  /** Menembus tangkisan */
-  pierce?: boolean
+  /** Bagian damage yang menembus tangkisan (0–1); 1 = tangkisan tidak berguna */
+  pierce?: number
+  /** Membakar lawan selama sekian frame */
+  burn?: number
   /** Mengenai berulang setiap sekian frame */
   every?: number
+}
+
+/** Efek berjangka pada pemakainya. Satu petarung hanya punya satu efek pada satu waktu. */
+export interface Buff {
+  id: 'otot' | 'hilang' | 'raksasa' | 'bandung' | 'pancasona' | 'zirah'
+  /** Frame jurus saat efek mulai */
+  at: number
+  /** Lama efek (frame) */
+  dur: number
+  /** Pengali damage yang diterima */
+  taken?: number
+  /** Tidak bisa terpental atau dijatuhkan */
+  sturdy?: boolean
+  /** Pengali damage yang diberikan */
+  power?: number
+  /** Pengali ukuran badan sekaligus jangkauan */
+  size?: number
+  /** Pengali kecepatan jalan */
+  pace?: number
+  /** Tidak terlihat; angkanya pengali damage serangan pertama, yang sekaligus mengakhiri efek */
+  hidden?: number
+  /** Bangkit dengan sebagian darah (0–1) kalau tumbang selama efek */
+  revive?: number
 }
 
 export interface Move {
@@ -35,10 +60,11 @@ export interface Move {
   /** Tidak bisa terkena serangan */
   inv?: [number, number]
   shots?: { at: number; kind: ShotKind }[]
-  /** Terbang lalu menukik ke lawan mulai frame ini */
-  dive?: number
-  /** Bisa dikendalikan sambil menyerang (kecepatan) */
-  steer?: number
+  /** Menukik ke lawan mulai frame `at`; begitu mendarat, gerakan lanjut dari frame `land`. `slam` = tanah berguncang */
+  dive?: { at: number; land: number; speed: number; slam?: boolean }
+  buff?: Buff
+  /** Hanya bisa dipakai sekali per ronde */
+  once?: boolean
   groundOnly?: boolean
 }
 
@@ -56,17 +82,13 @@ export interface Hero {
   airJumps: number
   /** Bisa melayang dengan menahan tombol loncat */
   glide?: boolean
-  /** Baju zirah: pengali damage yang diterima (0.8 = berkurang 20%) */
-  shield?: number
-  /** Bangkit sekali per laga dengan sebagian darah (0–1) */
-  revive?: { name: string; hp: number }
   w: number
   h: number
   /** Jeda tiap skill (frame) */
   cooldown: Record<SkillId, number>
   moves: Record<MoveId, Move>
-  /** Jarak pakai untuk lawan komputer */
-  ai: { light: number; skill: [number, number]; skill2: [number, number]; ulti: [number, number]; keep: number }
+  /** Jarak pakai untuk lawan komputer. `ultiBelow`: simpan pamungkas sampai darah tinggal sekian (0–1) */
+  ai: { light: number; skill: [number, number]; skill2: [number, number]; ulti: [number, number]; keep: number; ultiBelow?: number }
   /** Nilai 1–5 untuk layar pilih */
   stats: { kuat: number; cepat: number; tahan: number }
 }
@@ -82,97 +104,95 @@ function lights(dmg: number, reach: number, slow = 0): Pick<Record<MoveId, Move>
   }
 }
 
-/** Pengisi slot skill 2 sampai jurus aslinya dibuat */
-const SEMENTARA: Move = { name: 'Jurus 2', dur: 36, hits: [{ from: 10, to: 15, x: 0, w: 90, y: -92, h: 62, dmg: 8, stun: 26, kb: [8, -6], knock: true }] }
+/** Jurus yang memberi efek pada diri sendiri: singkat untuk skill, lebih megah untuk pamungkas */
+const cast = (name: string, buff: Omit<Buff, 'at'>): Move => ({ name, dur: 24, hits: [], buff: { at: 10, ...buff } })
+const castUlti = (name: string, buff: Omit<Buff, 'at'>): Move => ({ name, dur: 40, hits: [], inv: [0, 24], motion: [{ from: 0, to: 24, vx: 0 }], buff: { at: 22, ...buff } })
 
 export const HEROES: Record<HeroId, Hero> = {
   gatotkaca: {
     id: 'gatotkaca', name: 'Gatotkaca', title: 'Otot kawat, tulang besi', color: '#E8A020',
     trait: 'Bisa melayang: tahan loncat di udara',
-    hp: 202, speed: 4.7, jump: 13.6, airJumps: 0, glide: true, w: 46, h: 104, cooldown: { skill: 230, skill2: 300 },
+    hp: 202, speed: 4.7, jump: 13.6, airJumps: 0, glide: true, w: 46, h: 104, cooldown: { skill: 270, skill2: 600 },
     moves: {
       ...lights(6, 70),
       skill: {
-        name: 'Brajamusti', dur: 42, armor: [4, 24],
-        motion: [{ from: 0, to: 9, vx: 0 }, { from: 10, to: 23, vx: 13, vy: 0, float: true }],
-        hits: [{ from: 10, to: 24, x: -5, w: 74, y: -90, h: 60, dmg: 16, stun: 28, kb: [10, -5], knock: true }],
-      },
-      skill2: SEMENTARA,
-      ulti: {
-        name: 'Sambaran Angkasa', dur: 86, inv: [0, 26], dive: 26,
+        name: 'Kutang Antakusuma', dur: 86, inv: [0, 14], dive: { at: 26, land: 60, speed: 21, slam: true },
         motion: [{ from: 0, to: 25, vx: 0, vy: -11, float: true }],
-        // Hantaman saat mendarat (frame 60+, lihat logic.ts)
-        hits: [{ from: 60, to: 65, x: -105, w: 210, y: -110, h: 125, dmg: 32, stun: 34, kb: [10, -9], knock: true }],
+        hits: [{ from: 60, to: 65, x: -90, w: 180, y: -110, h: 125, dmg: 18, stun: 32, kb: [9, -8], knock: true }],
+      },
+      skill2: cast('Otot Kawat Balung Wesi', { id: 'otot', dur: 180, taken: 0.6, sturdy: true }),
+      ulti: {
+        name: 'Brajamusti', dur: 50, armor: [4, 22],
+        motion: [{ from: 0, to: 11, vx: 0 }, { from: 12, to: 21, vx: 11, vy: 0, float: true }],
+        hits: [{ from: 12, to: 22, x: -5, w: 78, y: -92, h: 66, dmg: 42, stun: 36, kb: [15, -8], knock: true }],
       },
     },
-    ai: { light: 66, skill: [70, 230], skill2: [0, 90], ulti: [0, 420], keep: 0 },
+    ai: { light: 66, skill: [60, 420], skill2: [0, 220], ulti: [40, 150], keep: 0 },
     stats: { kuat: 4, cepat: 3, tahan: 4 },
   },
   arjuna: {
     id: 'arjuna', name: 'Arjuna', title: 'Pemanah tanpa tanding', color: '#3B82E0',
     trait: 'Menyerang dari jauh, panahnya membidik',
-    hp: 184, speed: 5, jump: 13.8, airJumps: 0, w: 40, h: 102, cooldown: { skill: 105, skill2: 300 },
+    hp: 184, speed: 5, jump: 13.8, airJumps: 0, w: 40, h: 102, cooldown: { skill: 150, skill2: 480 },
     moves: {
       ...lights(5, 64),
-      skill: { name: 'Panah Sarotama', dur: 32, hits: [], shots: [{ at: 13, kind: 'sarotama' }] },
-      skill2: SEMENTARA,
-      ulti: { name: 'Panah Pasopati', dur: 62, hits: [], inv: [0, 26], motion: [{ from: 0, to: 40, vx: 0, vy: 0, float: true }], shots: [{ at: 30, kind: 'pasopati' }] },
+      skill: { name: 'Gandiwa', dur: 46, hits: [], shots: [13, 21, 29].map((at) => ({ at, kind: 'sarotama' as const })) },
+      skill2: cast('Panglimunan', { id: 'hilang', dur: 90, hidden: 1.6 }),
+      ulti: { name: 'Pasopati', dur: 62, hits: [], inv: [0, 26], motion: [{ from: 0, to: 40, vx: 0, vy: 0, float: true }], shots: [{ at: 30, kind: 'pasopati' }] },
     },
-    ai: { light: 60, skill: [130, 700], skill2: [0, 90], ulti: [90, 800], keep: 250 },
+    ai: { light: 60, skill: [130, 700], skill2: [60, 420], ulti: [90, 800], keep: 250 },
     stats: { kuat: 3, cepat: 4, tahan: 2 },
   },
   bima: {
     id: 'bima', name: 'Bima', title: 'Kesatria Pandawa terkuat', color: '#3A3A46',
-    trait: 'Pancanaka menembus tangkisan',
-    hp: 212, speed: 3.6, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 230, skill2: 300 },
+    trait: 'Pancanaka menembus separuh tangkisan',
+    hp: 212, speed: 3.6, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 230, skill2: 330 },
     moves: {
       ...lights(7, 74, 10),
       skill: {
         name: 'Kuku Pancanaka', dur: 44,
         motion: [{ from: 0, to: 12, vx: 0 }, { from: 13, to: 21, vx: 10 }],
-        hits: [{ from: 13, to: 23, x: 0, w: 82, y: -100, h: 62, dmg: 15, stun: 34, kb: [7, -4], knock: true, pierce: true }],
+        hits: [{ from: 13, to: 23, x: 0, w: 82, y: -100, h: 62, dmg: 15, stun: 34, kb: [7, -4], knock: true, pierce: 0.5 }],
       },
-      skill2: SEMENTARA,
-      ulti: {
+      skill2: {
         name: 'Gada Rujakpala', dur: 74, armor: [0, 40], groundOnly: true,
         motion: [{ from: 0, to: 7, vx: 0 }, { from: 8, to: 8, vy: -8.6 }],
-        hits: [{ from: 36, to: 41, x: -40, w: 150, y: -120, h: 130, dmg: 16, stun: 34, kb: [6, -9], knock: true }],
+        hits: [{ from: 36, to: 41, x: -40, w: 150, y: -120, h: 130, dmg: 10, stun: 34, kb: [6, -9], knock: true }],
         shots: [{ at: 36, kind: 'wave' }],
       },
+      ulti: castUlti('Bandung Bandawasa', { id: 'bandung', dur: 360, power: 1.5 }),
     },
-    ai: { light: 70, skill: [50, 160], skill2: [0, 90], ulti: [0, 330], keep: 0 },
+    ai: { light: 70, skill: [50, 160], skill2: [0, 230], ulti: [0, 260], keep: 0 },
     stats: { kuat: 5, cepat: 2, tahan: 5 },
   },
   hanoman: {
     id: 'hanoman', name: 'Hanoman', title: 'Kera putih putra angin', color: '#D94A4A',
     trait: 'Paling lincah, bisa loncat dua kali',
-    hp: 184, speed: 5.8, jump: 13.8, airJumps: 1, w: 42, h: 98, cooldown: { skill: 190, skill2: 300 },
+    hp: 184, speed: 5.8, jump: 13.8, airJumps: 1, w: 42, h: 98, cooldown: { skill: 210, skill2: 330 },
     moves: {
       ...lights(6, 62),
+      // Loncat tinggi, lalu tendangan menukik ke lawan
       skill: {
-        name: 'Tendangan Angin', dur: 38,
-        motion: [{ from: 5, to: 27, vx: 9.5, vy: -0.6, float: true }],
+        name: 'Lompatan Bayu', dur: 58, dive: { at: 18, land: 42, speed: 19 },
+        motion: [{ from: 0, to: 3, vx: 0 }, { from: 4, to: 17, vx: 2.5, vy: -11.5, float: true }],
+        hits: [{ from: 18, to: 44, x: -24, w: 78, y: -80, h: 88, dmg: 13, stun: 28, kb: [8, -6], knock: true }],
+      },
+      skill2: {
+        name: 'Hanoman Obong', dur: 46, armor: [10, 24], motion: [{ from: 0, to: 34, vx: 0 }],
         hits: [
-          { from: 6, to: 21, x: -30, w: 86, y: -85, h: 70, dmg: 4, stun: 16, kb: [7, -1], every: 8 },
-          { from: 22, to: 28, x: -20, w: 84, y: -90, h: 76, dmg: 7, stun: 26, kb: [9, -6], knock: true },
+          { from: 12, to: 19, x: -82, w: 164, y: -110, h: 116, dmg: 4, stun: 16, kb: [1.5, -1], burn: 180 },
+          { from: 24, to: 31, x: -88, w: 176, y: -115, h: 121, dmg: 6, stun: 28, kb: [8, -7], knock: true, burn: 180 },
         ],
       },
-      skill2: SEMENTARA,
-      ulti: {
-        name: 'Api Alengka', dur: 84, inv: [0, 14], armor: [14, 72], steer: 6.5,
-        hits: [
-          { from: 14, to: 63, x: -78, w: 156, y: -120, h: 130, dmg: 5, stun: 14, kb: [1.5, -1], every: 10 },
-          { from: 64, to: 72, x: -90, w: 180, y: -125, h: 135, dmg: 9, stun: 30, kb: [10, -8], knock: true },
-        ],
-      },
+      ulti: castUlti('Triwikrama', { id: 'raksasa', dur: 360, power: 1.4, size: 1.4, pace: 0.6 }),
     },
-    ai: { light: 58, skill: [50, 210], skill2: [0, 90], ulti: [0, 150], keep: 0 },
+    ai: { light: 58, skill: [70, 330], skill2: [0, 85], ulti: [0, 260], keep: 0 },
     stats: { kuat: 3, cepat: 5, tahan: 3 },
   },
   rahwana: {
     id: 'rahwana', name: 'Rahwana', title: 'Raja raksasa Alengka', color: '#8A3FC0',
-    trait: 'Pancasona: bangkit lagi sekali tiap laga',
-    hp: 140, speed: 3.8, jump: 12.8, airJumps: 0, revive: { name: 'Pancasona', hp: 0.25 }, w: 56, h: 118, cooldown: { skill: 260, skill2: 300 },
+    trait: 'Pancasona: bangkit lagi kalau tumbang',
+    hp: 140, speed: 3.8, jump: 12.8, airJumps: 0, w: 56, h: 118, cooldown: { skill: 260, skill2: 420 },
     moves: {
       ...lights(7, 84, 8),
       skill: {
@@ -184,27 +204,27 @@ export const HEROES: Record<HeroId, Hero> = {
         ],
       },
       // Sepuluh wajah melesat satu per satu dan membelok ke arah lawan
-      skill2: SEMENTARA,
-      ulti: {
-        name: 'Dasamuka', dur: 98, hits: [], inv: [0, 26], armor: [26, 80], motion: [{ from: 0, to: 80, vx: 0, vy: 0, float: true }],
+      skill2: {
+        name: 'Dasamuka', dur: 98, hits: [], armor: [20, 80], motion: [{ from: 0, to: 80, vx: 0, vy: 0, float: true }],
         shots: Array.from({ length: 10 }, (_, n) => ({ at: 30 + n * 5, kind: 'muka' as const })),
       },
+      ulti: { ...castUlti('Pancasona', { id: 'pancasona', dur: 480, revive: 0.3 }), once: true },
     },
-    ai: { light: 80, skill: [50, 190], skill2: [0, 90], ulti: [60, 330], keep: 0 },
+    ai: { light: 80, skill: [50, 190], skill2: [90, 330], ulti: [0, 900], keep: 0, ultiBelow: 0.45 },
     stats: { kuat: 5, cepat: 2, tahan: 4 },
   },
   karna: {
     id: 'karna', name: 'Karna', title: 'Putra Dewa Surya', color: '#F2722B',
-    trait: 'Baju zirah: damage yang diterima berkurang',
-    hp: 142, speed: 4.5, jump: 13.2, airJumps: 0, shield: 0.8, w: 44, h: 104, cooldown: { skill: 135, skill2: 300 },
+    trait: 'Kunta: satu tembakan maut tiap ronde',
+    hp: 142, speed: 4.5, jump: 13.2, airJumps: 0, w: 44, h: 104, cooldown: { skill: 135, skill2: 480 },
     moves: {
       ...lights(5, 64),
       skill: { name: 'Panah Surya', dur: 38, hits: [], shots: [{ at: 17, kind: 'surya' }] },
-      // Satu tembakan maut: bidikan lama, tetapi paling sakit
-      skill2: SEMENTARA,
-      ulti: { name: 'Kunta Wijayadanu', dur: 80, hits: [], inv: [0, 24], motion: [{ from: 0, to: 52, vx: 0, vy: 0, float: true }], shots: [{ at: 42, kind: 'kunta' }] },
+      skill2: cast('Baju Zirah', { id: 'zirah', dur: 180, taken: 0.5 }),
+      // Satu tembakan maut: membidik satu detik tanpa kebal, batal kalau terkena serangan
+      ulti: { name: 'Kunta Wijayadanu', dur: 98, hits: [], once: true, motion: [{ from: 0, to: 70, vx: 0, vy: 0, float: true }], shots: [{ at: 60, kind: 'kunta' }] },
     },
-    ai: { light: 60, skill: [120, 700], skill2: [0, 90], ulti: [110, 800], keep: 230 },
+    ai: { light: 60, skill: [120, 700], skill2: [0, 330], ulti: [260, 800], keep: 230 },
     stats: { kuat: 4, cepat: 3, tahan: 4 },
   },
 }

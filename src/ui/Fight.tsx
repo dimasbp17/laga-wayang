@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HEROES } from '../core/heroes'
-import { FULL } from '../core/logic'
+import { canUlti, FULL } from '../core/logic'
 import { pauseArena, startArena } from '../game/game'
 import { useApp, useLaga } from '../store'
 import { newPad, readPad, releasePad, TouchPad, useKeyboard, type Pad } from './controls'
@@ -58,7 +58,7 @@ function Match({ onAgain }: { onAgain: () => void }) {
         onFrame(w) {
           w.f.forEach((f, i) => {
             const [ready, ready2] = (['skill', 'skill2'] as const).map((id) => 1 - f.cooldown[id] / f.hero.cooldown[id])
-            const energy = f.energy / FULL
+            const energy = canUlti(f) ? f.energy / FULL : 0
             gauge(keys.current[`${i}skill`], ready)
             gauge(keys.current[`${i}skill2`], ready2)
             gauge(keys.current[`${i}ulti`], energy)

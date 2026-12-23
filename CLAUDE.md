@@ -33,11 +33,16 @@ src/
 - Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Tiap sisi punya deretan pahlawan lengkap yang selalu tampil dan bisa diganti kapan saja, tanpa giliran atau kunci pilihan (permintaan user, supaya pemain tidak bingung). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
 - Huruf logo & menu: Berkshire Swash; huruf lain: Baloo 2.
 
+## Jurus
+- Tiap pahlawan: `skill` (Jurus 1), `skill2` (Jurus 2), `ulti` (pamungkas, menunggu energi penuh). `once` = sekali per ronde.
+- Efek berjangka (zirah, menghilang, raksasa, aura) memakai `Buff` di `heroes.ts`; satu petarung hanya punya satu. Warna auranya `AURA` di `game/fx.ts`.
+- `pierce` 0–1 = bagian damage yang menembus tangkisan; `burn` = lama terbakar (frame).
+
 ## Menambah pahlawan
 1. `core/heroes.ts`: `HeroId` dan entri `HEROES`.
-2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `<id>.ulti`.
+2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `.skill2` / `.ulti` (jurus berefek diri memakai pose `buff`).
 3. Senjata lempar baru: `ShotKind`, `SHOTS` di `logic.ts`, `PROPS` di `art/props.ts`, ekor api `TRAILS` di `game/fx.ts`. Efek khusus: `advance()` di `game/fx.ts`. Pemanah: daftarkan di `ARCHERS` (`art/hero.ts`).
-   Kelebihan yang sudah ada di mesin: `glide`, `shield` (baju zirah), `revive` (bangkit sekali per laga, permata hijau di papan skor). Mahkota yang menjulang: kecilkan lewat `FIT` di `SelectScene.ts`.
+   Mahkota yang menjulang: kecilkan lewat `FIT` di `SelectScene.ts`.
 4. `pnpm adu 80` (atau per tingkat, mis. `pnpm adu 80 sulit`): tiap pahlawan sebaiknya menang 40–60% secara keseluruhan.
 
 Rahwana adalah bos akhir. Di Arena kekuatannya disetarakan dengan yang lain; versi bos yang lebih kuat dibuat untuk Susur Peta.

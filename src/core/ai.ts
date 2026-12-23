@@ -1,4 +1,5 @@
-import { FULL, GROUND, moveOf, NO_INPUT, type Input, type World } from './logic.ts'
+import type { MoveId } from './heroes.ts'
+import { canUlti, FULL, GROUND, isHidden, moveOf, NO_INPUT, type Input, type World } from './logic.ts'
 
 export type Level = 'mudah' | 'sedang' | 'sulit'
 export const LEVELS: { id: Level; name: string }[] = [
@@ -17,8 +18,10 @@ const SKILL: Record<Level, { react: number; guard: number; attack: number; speci
 export interface Mind {
   until: number
   plan: Input
+  /** Tempat lawan terakhir terlihat */
+  seen: { x: number; y: number } | null
 }
-export const newMind = (): Mind => ({ until: 0, plan: NO_INPUT })
+export const newMind = (): Mind => ({ until: 0, plan: NO_INPUT, seen: null })
 
 /** Lawan komputer: mengambil keputusan baru setiap beberapa frame, seperti manusia yang butuh waktu bereaksi. */
 export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
@@ -36,18 +39,27 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
   const s = SKILL[level]
   const { ai } = me.hero
   const roll = (p: number) => Math.random() < p
-  const dx = foe.x - me.x
+  // Lawan yang menghilang hanya bisa dikira-kira dari tempat terakhirnya
+  const lost = isHidden(foe)
+  if (!lost || !mind.seen) mind.seen = { x: foe.x, y: foe.y }
+  const { seen } = mind
+  const dx = seen.x - me.x
   const far = Math.abs(dx)
-  const dy = foe.y - me.y
+  const dy = seen.y - me.y
   const dir = dx >= 0 ? 1 : -1
   const level_ = Math.abs(dy) < 70
   const plan: Input = { ...NO_INPUT }
   let hold = s.react * (0.6 + Math.random() * 0.8)
 
   const foeMove = moveOf(foe)
-  const swinging = !!foeMove && foe.act!.t < foeMove.dur * 0.6 && far < 170
+  const swinging = !lost && !!foeMove && foe.act!.t < foeMove.dur * 0.6 && far < 170
   const arrow = w.shots.some((q) => q.owner !== i && Math.sign(q.vx) === Math.sign(me.x - q.x) && Math.abs(q.x - me.x) < 190)
   const reach = (r: [number, number]) => far >= r[0] && far <= r[1]
+  /** Jurus yang tetap berguna walau lawan tidak setinggi kita: membidik, menukik, atau memberi efek diri */
+  const free = (id: MoveId) => {
+    const m = me.hero.moves[id]
+    return !!m.buff || !!m.dive || !!m.shots?.some((q) => q.kind !== 'wave')
+  }
   const helpless = foe.down > 0 || foe.inv > 0
 
   if ((swinging || arrow) && roll(s.guard)) {
@@ -56,11 +68,11 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
       plan.x = dir
     } else plan.guard = true
     hold = 14 + Math.random() * 12
-  } else if (me.energy >= FULL && !helpless && reach(ai.ulti) && (level_ || me.hero.id !== 'bima') && roll(s.special)) {
+  } else if (me.energy >= FULL && canUlti(me) && !helpless && reach(ai.ulti) && (level_ || free('ulti')) && me.hp <= me.hero.hp * (ai.ultiBelow ?? 1) && roll(s.special)) {
     plan.ulti = true
-  } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || ai.keep > 0) && roll(s.special)) {
+  } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || free('skill')) && roll(s.special)) {
     plan.skill = true
-  } else if (me.cooldown.skill2 <= 0 && !helpless && reach(ai.skill2) && level_ && roll(s.special)) {
+  } else if (me.cooldown.skill2 <= 0 && !helpless && reach(ai.skill2) && (level_ || free('skill2')) && roll(s.special)) {
     plan.skill2 = true
   } else if (far < ai.light && level_ && !helpless) {
     if (roll(s.attack)) {

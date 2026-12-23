@@ -1,8 +1,8 @@
 /** Efek: percikan, debu, api, guncangan layar, spanduk jurus. Datanya murni; `paintBits` melukisnya lewat Graphics Phaser. */
 import type Phaser from 'phaser'
 import { GOLD } from '../art/hero'
-import type { ShotKind } from '../core/heroes'
-import type { GameEvent, World } from '../core/logic'
+import type { Buff, ShotKind } from '../core/heroes'
+import { sizeOf, type GameEvent, type World } from '../core/logic'
 import { rgb } from './paint'
 
 interface Bit {
@@ -57,14 +57,24 @@ export function react(fx: Fx, w: World, ev: GameEvent[]) {
     else if (e.k === 'ulti') {
       fx.banner = { text: hero.moves.ulti.name, sub: hero.name, color: hero.color, left: e.who === 0, t: 60 }
       add(fx, 1, () => ({ kind: 'ring', x, y, life: 26, size: 120, color: '#FFF3B0' }))
+    } else if (e.k === 'buff') {
+      const color = AURA[w.f[e.who].buff?.def.id ?? 'otot']
+      fx.shake = Math.max(fx.shake, p * 0.4)
+      add(fx, 2, () => ({ kind: 'ring', x, y: y + rnd(-14, 14), life: rnd(16, 28), size: 60 + p * 2, color }))
+      add(fx, 8 + p / 2, () => ({ kind: 'spark', x, y, vx: rnd(-8, 8), vy: rnd(-9, 3), life: rnd(16, 32), size: rnd(2, 5), color }))
     } else if (e.k === 'ko') fx.shake = 18
     else if (e.k === 'revive') {
       fx.shake = 14
-      fx.banner = { text: hero.revive!.name, sub: `${hero.name} bangkit lagi!`, color: '#37D67A', left: e.who === 0, t: 75 }
+      fx.banner = { text: hero.moves.ulti.name, sub: `${hero.name} bangkit lagi!`, color: '#37D67A', left: e.who === 0, t: 75 }
       add(fx, 3, () => ({ kind: 'ring', x, y: y + rnd(-10, 40), life: rnd(22, 40), size: rnd(90, 170), color: '#8CF5B5' }))
       add(fx, 26, () => ({ kind: 'fire', x: x + rnd(-46, 46), y: y + rnd(-20, 60), vy: rnd(-5, -1.5), life: rnd(26, 50), size: rnd(8, 16), color: Math.random() < 0.6 ? '#37D67A' : '#B56BE8' }))
     }
   }
+}
+
+/** Warna aura tiap efek berjangka */
+export const AURA: Record<Buff['id'], string> = {
+  otot: '#FFC93C', hilang: '#A5D8FF', raksasa: '#F8F9FA', bandung: '#FF5A3C', pancasona: '#37D67A', zirah: '#FF9A3C',
 }
 
 /** Ekor api senjata lempar: jumlah per langkah, sebaran, ukuran, dua warna */
@@ -78,18 +88,25 @@ const TRAILS: Partial<Record<ShotKind, [number, number, number, string, string]>
 /** Jejak jurus yang sedang berlangsung + gerak partikel. Dipanggil sekali per langkah permainan. */
 export function advance(fx: Fx, w: World) {
   for (const f of w.f) {
+    const size = sizeOf(f)
+    // Aura naik dari kaki selama efek berlaku; yang menghilang tidak meninggalkan jejak
+    if (f.buff && f.buff.def.id !== 'hilang' && w.t % 4 === 0) {
+      const color = AURA[f.buff.def.id]
+      add(fx, 1, () => ({ kind: 'fire', x: f.x + rnd(-34, 34) * size, y: f.y - rnd(0, 60) * size, vy: rnd(-2.6, -1.2), life: rnd(18, 32), size: rnd(4, 9) * size, color }))
+    }
+    if (f.burn > 0 && w.t % 2 === 0) add(fx, 1, () => ({ kind: 'fire', x: f.x + rnd(-22, 22), y: f.y - rnd(10, 90), vy: rnd(-3, -1), life: rnd(12, 22), size: rnd(6, 12), color: Math.random() < 0.4 ? '#FFD43B' : '#FF6B1A' }))
     if (!f.act) continue
     const { id, t } = f.act
     const h = f.hero.id
     const at = (dx: number, dy: number) => ({ x: f.x + dx * f.face, y: f.y + dy })
-    if (h === 'gatotkaca' && ((id === 'skill' && t > 9 && t < 25) || f.act.dive)) add(fx, 2, () => ({ kind: 'fire', ...at(rnd(-20, 40), rnd(-78, -40)), vx: -f.vx * 0.15, vy: rnd(-1, 1), life: 16, size: rnd(8, 15), color: '#FFC93C' }))
-    if (h === 'hanoman' && id === 'skill' && t > 5 && t < 28) add(fx, 1, () => ({ kind: 'streak', ...at(rnd(-30, 20), rnd(-80, -20)), vx: f.vx * 0.4, life: 12, size: rnd(30, 60), color: '#E3FAFF' }))
-    if (h === 'hanoman' && id === 'ulti' && t > 13 && t < 74) {
+    if (h === 'gatotkaca' && ((id === 'ulti' && t > 11 && t < 24) || f.act.dive)) add(fx, 2, () => ({ kind: 'fire', ...at(rnd(-20, 40), rnd(-78, -40)), vx: -f.vx * 0.15, vy: rnd(-1, 1), life: 16, size: rnd(8, 15), color: '#FFC93C' }))
+    if (h === 'hanoman' && f.act.dive) add(fx, 1, () => ({ kind: 'streak', ...at(rnd(-30, 20), rnd(-80, -20)), vx: f.vx * 0.4, life: 12, size: rnd(30, 60), color: '#E3FAFF' }))
+    if (h === 'hanoman' && id === 'skill2' && t > 10 && t < 34) {
       const a = t * 0.42
-      add(fx, 3, () => ({ kind: 'fire', x: f.x + Math.cos(a + rnd(-0.5, 0.5)) * 72, y: f.y - 55 + Math.sin(a + rnd(-0.5, 0.5)) * 42, vy: -1.4, life: 20, size: rnd(10, 19), color: Math.random() < 0.4 ? '#FFD43B' : '#FF6B1A' }))
+      add(fx, 3, () => ({ kind: 'fire', x: f.x + Math.cos(a + rnd(-0.5, 0.5)) * 76 * size, y: f.y + (Math.sin(a + rnd(-0.5, 0.5)) * 42 - 55) * size, vy: -1.4, life: 20, size: rnd(10, 19), color: Math.random() < 0.4 ? '#FFD43B' : '#FF6B1A' }))
     }
     // Kunta menghimpun api sebelum dilepas
-    if (h === 'karna' && id === 'ulti' && t > 6 && t < 42) {
+    if (h === 'karna' && id === 'ulti' && t > 6 && t < 60) {
       const a = rnd(0, Math.PI * 2)
       add(fx, 2, () => ({ kind: 'fire', ...at(34 + Math.cos(a) * 60, -66 + Math.sin(a) * 60), vx: -Math.cos(a) * 3.4, vy: -Math.sin(a) * 3.4, life: 17, size: rnd(6, 12), color: Math.random() < 0.5 ? '#FF7A1A' : '#FFD43B' }))
     }

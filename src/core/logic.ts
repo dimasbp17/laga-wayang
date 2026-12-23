@@ -2,7 +2,7 @@
  * Mesin pertarungan murni (tanpa DOM), 60 langkah per detik. Dunia 960 x 540, y ke bawah,
  * posisi petarung = titik di antara kedua kakinya. `step()` mengubah World langsung supaya hemat memori.
  */
-import { HEROES, type Hero, type HeroId, type Hit, type Move, type MoveId, type ShotKind, type SkillId } from './heroes.ts'
+import { HEROES, type Buff, type Hero, type HeroId, type Hit, type Move, type MoveId, type ShotKind, type SkillId } from './heroes.ts'
 
 export const W = 960
 export const H = 540
@@ -13,6 +13,8 @@ export const PLATFORMS = [
 ]
 const GRAVITY = 0.62
 const BUFFER = 8
+/** Terbakar: darah berkurang 1 tiap sekian frame */
+const BURN_EVERY = 20
 export const FULL = 100
 export const ROUND_SECONDS = 60
 export const WINS_NEEDED = 2
@@ -55,9 +57,14 @@ export interface Fighter {
   knocked: boolean
   down: number
   inv: number
-  /** Kesempatan bangkit (`hero.revive`) sudah terpakai di laga ini */
-  revived: boolean
-  act: { id: MoveId; t: number; done: string[]; dive?: [number, number] } | null
+  /** Efek berjangka yang sedang berlaku; `t` = sisa frame */
+  buff: { def: Buff; t: number } | null
+  /** Sisa frame terbakar */
+  burn: number
+  /** Pamungkas sekali-per-ronde sudah terpakai */
+  used: boolean
+  /** `boost` = pengali damage serangan dari persembunyian */
+  act: { id: MoveId; t: number; done: string[]; boost?: number; dive?: [number, number] } | null
   buf: Record<Button, number>
   held: Record<Button, boolean>
 }
@@ -70,9 +77,11 @@ export interface Shot {
   vx: number
   vy: number
   life: number
+  /** Pengali damage dari efek penembaknya */
+  k: number
 }
 
-export type EventKind = 'hit' | 'block' | 'break' | 'jump' | 'land' | 'swing' | 'shot' | 'dash' | 'slam' | 'ulti' | 'ko' | 'fight' | 'round' | 'revive'
+export type EventKind = 'hit' | 'block' | 'break' | 'jump' | 'land' | 'swing' | 'shot' | 'dash' | 'slam' | 'ulti' | 'ko' | 'fight' | 'round' | 'revive' | 'buff'
 export interface GameEvent {
   k: EventKind
   x: number
@@ -100,19 +109,19 @@ export interface World {
 
 /** `power` = besar efek & bunyi; `clash` = panah biasa, saling menghapus bila bertemu */
 const SHOTS: Record<ShotKind, { r: number; speed: number; power: number; clash?: boolean; hit: Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce'> }> = {
-  sarotama: { r: 12, speed: 12.5, power: 8, clash: true, hit: { dmg: 8, stun: 20, kb: [4, -1] } },
-  pasopati: { r: 34, speed: 17, power: 30, hit: { dmg: 32, stun: 34, kb: [12, -7], knock: true } },
-  wave: { r: 34, speed: 8.5, power: 18, hit: { dmg: 14, stun: 30, kb: [7, -9], knock: true } },
+  sarotama: { r: 12, speed: 12.5, power: 8, clash: true, hit: { dmg: 4, stun: 20, kb: [2.5, -1] } },
+  pasopati: { r: 34, speed: 17, power: 30, hit: { dmg: 32, stun: 34, kb: [12, -7], knock: true, pierce: 1 } },
+  wave: { r: 34, speed: 8.5, power: 18, hit: { dmg: 8, stun: 30, kb: [7, -9], knock: true } },
   surya: { r: 16, speed: 11.5, power: 12, clash: true, hit: { dmg: 10, stun: 24, kb: [6, -3] } },
   kunta: { r: 24, speed: 23, power: 40, hit: { dmg: 44, stun: 40, kb: [15, -9], knock: true } },
-  muka: { r: 19, speed: 8.5, power: 6, hit: { dmg: 4, stun: 16, kb: [2.5, -1] } },
+  muka: { r: 19, speed: 8.5, power: 6, hit: { dmg: 2, stun: 16, kb: [2.5, -1] } },
 }
 
 function spawn(id: HeroId, side: 0 | 1): Fighter {
   const hero = HEROES[id]
   return {
     hero, x: side ? W - 270 : 270, y: GROUND, vx: 0, vy: 0, face: side ? -1 : 1, hp: hero.hp, energy: 0, poise: FULL, cooldown: { skill: 0, skill2: 0 },
-    ground: true, jumps: 0, glide: 0, gliding: false, drop: 0, guard: false, stun: 0, knocked: false, down: 0, inv: 0, revived: false, act: null,
+    ground: true, jumps: 0, glide: 0, gliding: false, drop: 0, guard: false, stun: 0, knocked: false, down: 0, inv: 0, buff: null, burn: 0, used: false, act: null,
     buf: { jump: 0, light: 0, skill: 0, skill2: 0, ulti: 0 }, held: { jump: false, light: false, skill: false, skill2: false, ulti: false },
   }
 }
@@ -125,8 +134,8 @@ export function newMatch(a: HeroId, b: HeroId): World {
 }
 
 function nextRound(w: World) {
-  // Energi jurus & kesempatan bangkit dibawa ke ronde berikutnya
-  w.f = w.f.map((f, i) => ({ ...spawn(f.hero.id, i as 0 | 1), energy: f.energy, revived: f.revived })) as World['f']
+  // Energi jurus dibawa ke ronde berikutnya; efek, jeda, dan jatah sekali-per-ronde mulai baru
+  w.f = w.f.map((f, i) => ({ ...spawn(f.hero.id, i as 0 | 1), energy: f.energy })) as World['f']
   w.shots = []
   w.round++
   w.timer = ROUND_SECONDS * 60
@@ -134,6 +143,12 @@ function nextRound(w: World) {
   w.phaseT = 0
 }
 
+/** Besar badan & jangkauan (Triwikrama) */
+export const sizeOf = (f: Fighter) => f.buff?.def.size ?? 1
+export const isHidden = (f: Fighter) => !!f.buff?.def.hidden
+/** Pamungkas masih boleh dipakai di ronde ini */
+export const canUlti = (f: Fighter) => !(f.used && f.hero.moves.ulti.once)
+const powerOf = (f: Fighter) => f.buff?.def.power ?? 1
 export const moveOf = (f: Fighter): Move | null => (f.act ? f.hero.moves[f.act.id] : null)
 const within = (t: number, r?: [number, number]) => !!r && t >= r[0] && t <= r[1]
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -154,17 +169,18 @@ function floorAt(x: number, y: number): number {
   return p ? p.y : GROUND
 }
 
-type Impact = Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce'>
+type Impact = Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce' | 'burn'>
 
-/** Terapkan serangan. `dir` = arah dorongan. Mengembalikan false jika tidak mengenai. */
-function strike(w: World, by: 0 | 1, hit: Impact, dir: 1 | -1, x: number, y: number): boolean {
+/** Terapkan serangan. `dir` = arah dorongan, `k` = pengali damage. Mengembalikan false jika tidak mengenai. */
+function strike(w: World, by: 0 | 1, hit: Impact, dir: 1 | -1, x: number, y: number, k: number): boolean {
   const atk = w.f[by]
   const def = w.f[by ? 0 : 1]
   const who = by ? 0 : 1
   if (def.inv > 0 || def.down > 0 || within(def.act?.t ?? -1, moveOf(def)?.inv)) return false
-  const shield = def.hero.shield ?? 1
-  if (def.guard && def.ground && def.face === -dir && !hit.pierce) {
-    def.hp -= Math.max(1, Math.round(hit.dmg * 0.15 * shield))
+  const taken = k * (def.buff?.def.taken ?? 1)
+  const pierce = hit.pierce ?? 0
+  if (def.guard && def.ground && def.face === -dir && pierce < 1) {
+    def.hp -= Math.max(1, Math.round(hit.dmg * Math.max(0.15, pierce) * taken))
     def.poise -= hit.dmg * 2.2
     def.vx = dir * (2 + hit.dmg * 0.15)
     atk.energy = Math.min(FULL, atk.energy + hit.dmg * 0.5)
@@ -178,18 +194,23 @@ function strike(w: World, by: 0 | 1, hit: Impact, dir: 1 | -1, x: number, y: num
     return true
   }
   const armored = within(def.act?.t ?? -1, moveOf(def)?.armor)
-  def.hp -= Math.round(hit.dmg * shield * (armored ? 0.7 : 1))
+  def.hp -= Math.round(hit.dmg * taken * (armored ? 0.7 : 1))
+  if (hit.burn) def.burn = hit.burn
   atk.energy = Math.min(FULL, atk.energy + hit.dmg * 1.1)
   def.energy = Math.min(FULL, def.energy + hit.dmg * 0.75)
   if (!armored || def.hp <= 0) {
     def.act = null
     def.guard = false
     def.gliding = false
-    def.stun = hit.stun
-    def.knocked = !!hit.knock || def.hp <= 0
-    def.vx = dir * hit.kb[0]
-    def.vy = hit.kb[1]
-    if (hit.kb[1] < 0) def.ground = false
+    // Otot Kawat: tersentak sebentar, tetapi tidak terdorong atau jatuh
+    const firm = !!def.buff?.def.sturdy && def.hp > 0
+    def.stun = firm ? Math.min(10, hit.stun) : hit.stun
+    def.knocked = def.hp <= 0 || (!!hit.knock && !firm)
+    if (!firm) {
+      def.vx = dir * hit.kb[0]
+      def.vy = hit.kb[1]
+      if (hit.kb[1] < 0) def.ground = false
+    }
   }
   w.stop = Math.min(10, 3 + Math.round(hit.dmg / 4))
   emit(w, 'hit', who, x, y, hit.dmg)
@@ -199,8 +220,12 @@ function strike(w: World, by: 0 | 1, hit: Impact, dir: 1 | -1, x: number, y: num
 function shoot(w: World, i: 0 | 1, kind: ShotKind, n: number) {
   const f = w.f[i]
   const foe = w.f[i ? 0 : 1]
+  const size = sizeOf(f)
+  // Dari persembunyian, hanya tembakan pertama yang lebih kuat
+  const k = powerOf(f) * (n ? 1 : (f.act?.boost ?? 1))
+  if (f.hero.moves[f.act!.id].once) f.used = true
   if (kind === 'wave') {
-    for (const d of [1, -1]) w.shots.push({ kind, owner: i, x: f.x + d * 40, y: floorAt(f.x, f.y), vx: d * 8.5, vy: 0, life: 42 })
+    for (const d of [1, -1]) w.shots.push({ kind, owner: i, x: f.x + d * 40, y: floorAt(f.x, f.y), vx: d * 8.5, vy: 0, life: 26, k })
     emit(w, 'slam', i, f.x, f.y, 18)
     return
   }
@@ -208,20 +233,24 @@ function shoot(w: World, i: 0 | 1, kind: ShotKind, n: number) {
   if (kind === 'muka') {
     // Lepas dari kipas wajah di sekeliling kepala, mulai dari yang terdepan
     const [dx, dy] = faceSpot(9 - n)
-    w.shots.push({ kind, owner: i, x: f.x + f.face * dx, y: f.y + dy, vx: f.face * speed, vy: 0, life: 95 })
+    w.shots.push({ kind, owner: i, x: f.x + f.face * dx, y: f.y + dy, vx: f.face * speed, vy: 0, life: 95, k })
     emit(w, 'shot', i, f.x + f.face * dx, f.y + dy, power)
     return
   }
-  const [x, y] = [f.x + f.face * 34, f.y - 66]
+  const [x, y] = [f.x + f.face * 34 * size, f.y - 66 * size]
   // Membidik lawan, tetapi hanya sejauh kira-kira 30 derajat
-  const angle = clamp(Math.atan2(foe.y - 55 - y, Math.max(40, (foe.x - x) * f.face)), -0.55, 0.55)
-  w.shots.push({ kind, owner: i, x, y, vx: Math.cos(angle) * speed * f.face, vy: Math.sin(angle) * speed, life: 90 })
+  const angle = isHidden(foe) ? 0 : clamp(Math.atan2(foe.y - 55 - y, Math.max(40, (foe.x - x) * f.face)), -0.55, 0.55)
+  w.shots.push({ kind, owner: i, x, y, vx: Math.cos(angle) * speed * f.face, vy: Math.sin(angle) * speed, life: 90, k })
   emit(w, 'shot', i, x, y, power)
 }
 
 function begin(w: World, i: 0 | 1, id: MoveId) {
   const f = w.f[i]
   f.act = { id, t: 0, done: [] }
+  if (f.buff?.def.hidden) {
+    f.act.boost = f.buff.def.hidden
+    f.buff = null
+  }
   f.guard = false
   f.gliding = false
   if (id === 'skill' || id === 'skill2') {
@@ -243,7 +272,7 @@ function begin(w: World, i: 0 | 1, id: MoveId) {
 /** Mulai jurus kuat jika diminta & siap. */
 function trySpecial(w: World, i: 0 | 1): boolean {
   const f = w.f[i]
-  if (f.buf.ulti && f.energy >= FULL && (f.ground || !f.hero.moves.ulti.groundOnly)) {
+  if (f.buf.ulti && f.energy >= FULL && canUlti(f) && (f.ground || !f.hero.moves.ulti.groundOnly)) {
     begin(w, i, 'ulti')
     return true
   }
@@ -283,19 +312,24 @@ function control(w: World, i: 0 | 1, inp: Input) {
         if (m.vy < 0) f.ground = false
       }
     }
-    if (mv.steer && act.t > 12 && act.t < mv.dur - 12) f.vx += (inp.x * mv.steer - f.vx) * 0.2
-    if (mv.dive === act.t) {
+    if (mv.buff?.at === act.t) {
+      f.buff = { def: mv.buff, t: mv.buff.dur }
+      if (mv.once) f.used = true
+      emit(w, 'buff', i, f.x, f.y - 60, act.id === 'ulti' ? 30 : 12)
+    }
+    if (mv.dive?.at === act.t) {
+      const { speed } = mv.dive
       const [dx, dy] = [foe.x - f.x, GROUND - f.y]
       const d = Math.hypot(dx, dy) || 1
-      act.dive = [(dx / d) * 21, Math.max(9, (dy / d) * 21)]
+      act.dive = [(dx / d) * speed, Math.max(9, (dy / d) * speed)]
       f.face = toFoe
     }
-    if (act.dive) {
-      if (f.ground || act.t >= 59) {
+    if (act.dive && mv.dive) {
+      if (f.ground || act.t >= mv.dive.land - 1) {
         act.dive = undefined
-        act.t = 60
+        act.t = mv.dive.land
         f.vx = 0
-        emit(w, 'slam', i, f.x, f.y, 26)
+        if (mv.dive.slam) emit(w, 'slam', i, f.x, f.y, 26)
       } else [f.vx, f.vy] = act.dive
     }
     mv.shots?.forEach((s, n) => s.at === act.t && shoot(w, i, s.kind, n))
@@ -331,7 +365,7 @@ function control(w: World, i: 0 | 1, inp: Input) {
     return
   }
   const back = Math.sign(inp.x) === -f.face
-  const want = inp.x * f.hero.speed * (back ? 0.85 : 1)
+  const want = inp.x * f.hero.speed * (back ? 0.85 : 1) * (f.buff?.def.pace ?? 1)
   f.vx += (want - f.vx) * (f.ground ? 0.35 : 0.14)
   if (f.buf.jump && (f.ground || f.jumps > 0)) {
     if (!f.ground) f.jumps--
@@ -385,24 +419,27 @@ function move(w: World, i: 0 | 1) {
   }
 }
 
-const overlap = (ax: number, ay: number, aw: number, ah: number, f: Fighter) =>
-  ax < f.x + f.hero.w / 2 && ax + aw > f.x - f.hero.w / 2 && ay < f.y && ay + ah > f.y - f.hero.h
+const overlap = (ax: number, ay: number, aw: number, ah: number, f: Fighter) => {
+  const [w, h] = [(f.hero.w * sizeOf(f)) / 2, f.hero.h * sizeOf(f)]
+  return ax < f.x + w && ax + aw > f.x - w && ay < f.y && ay + ah > f.y - h
+}
 
 function attacks(w: World, i: 0 | 1) {
   const f = w.f[i]
   const foe = w.f[i ? 0 : 1]
   const mv = moveOf(f)
   if (!f.act || !mv) return
-  const { t, done } = f.act
+  const { t, done, boost = 1 } = f.act
+  const size = sizeOf(f)
   mv.hits.forEach((h, n) => {
     if (t < h.from || t > h.to) return
     const key = `${n}:${h.every ? Math.floor((t - h.from) / h.every) : 0}`
     if (done.includes(key)) return
-    const x = f.face === 1 ? f.x + h.x : f.x - h.x - h.w
-    if (!overlap(x, f.y + h.y, h.w, h.h, foe)) return
+    const x = f.face === 1 ? f.x + h.x * size : f.x - (h.x + h.w) * size
+    if (!overlap(x, f.y + h.y * size, h.w * size, h.h * size, foe)) return
     // Serangan melingkar mendorong menjauh; serangan lurus mendorong ke arah hadap
     const dir = h.x < -50 ? (foe.x >= f.x ? 1 : -1) : f.face
-    if (strike(w, i, h, dir, (foe.x * 2 + f.x) / 3, foe.y - foe.hero.h * 0.6)) done.push(key)
+    if (strike(w, i, h, dir, (foe.x * 2 + f.x) / 3, foe.y - foe.hero.h * sizeOf(foe) * 0.6, powerOf(f) * boost)) done.push(key)
   })
 }
 
@@ -411,7 +448,7 @@ function moveShots(w: World) {
     if (s.kind === 'muka') {
       // Wajah Dasamuka membelok pelan ke arah lawan, tetapi tidak berbalik
       const foe = w.f[s.owner ? 0 : 1]
-      s.vy = clamp(s.vy * 0.93 + clamp((foe.y - foe.hero.h * 0.55 - s.y) * 0.02, -0.7, 0.7), -7, 7)
+      if (!isHidden(foe)) s.vy = clamp(s.vy * 0.93 + clamp((foe.y - foe.hero.h * 0.55 - s.y) * 0.02, -0.7, 0.7), -7, 7)
     }
     s.x += s.vx
     s.y = s.kind === 'wave' ? floorAt(s.x, s.y) : s.y + s.vy
@@ -419,7 +456,7 @@ function moveShots(w: World) {
     const { r, hit } = SHOTS[s.kind]
     const cy = s.kind === 'wave' ? s.y - r : s.y
     if (!overlap(s.x - r, cy - r, r * 2, r * 2, w.f[s.owner ? 0 : 1])) return true
-    return !strike(w, s.owner, hit, s.vx >= 0 ? 1 : -1, s.x, cy)
+    return !strike(w, s.owner, hit, s.vx >= 0 ? 1 : -1, s.x, cy, s.k)
   })
   // Dua anak panah biasa yang bertemu saling menghapus
   const light = (s: Shot) => SHOTS[s.kind].clash && s.life > 0
@@ -431,14 +468,22 @@ function moveShots(w: World) {
       }
 }
 
-/** Pancasona dan sejenisnya: tumbang sekali, lalu bangkit dengan sebagian darah. */
+/** Pancasona: tumbang selagi auranya aktif, lalu bangkit dengan sebagian darah. */
 function revive(w: World, i: 0 | 1) {
   const f = w.f[i]
-  if (f.hp > 0 || !f.hero.revive || f.revived) return
-  Object.assign(f, { revived: true, hp: Math.round(f.hero.hp * f.hero.revive.hp), act: null, guard: false, gliding: false, stun: 0, knocked: true, ground: false, vy: -7, inv: 120 })
+  const share = f.buff?.def.revive
+  if (f.hp > 0 || !share) return
+  Object.assign(f, { buff: null, burn: 0, hp: Math.round(f.hero.hp * share), act: null, guard: false, gliding: false, stun: 0, knocked: true, ground: false, vy: -7, inv: 120 })
   w.shots = w.shots.filter((s) => s.owner === i)
   w.stop = 30
   emit(w, 'revive', i, f.x, f.y - 60, 30)
+}
+
+/** Efek berjangka & api yang masih membakar, satu frame */
+function wear(f: Fighter) {
+  if (f.buff && --f.buff.t <= 0) f.buff = null
+  if (f.burn <= 0 || f.hp <= 0) return
+  if (--f.burn % BURN_EVERY === 0 && --f.hp <= 0) Object.assign(f, { act: null, guard: false, knocked: true, ground: false, vy: -5 })
 }
 
 export function step(w: World, inputs: [Input, Input]): void {
@@ -475,6 +520,7 @@ export function step(w: World, inputs: [Input, Input]): void {
     if (f.inv > 0) f.inv--
     for (const id of SKILLS) if (f.cooldown[id] > 0) f.cooldown[id]--
     if (f.hp > 0) control(w, i, fighting ? inputs[i] : NO_INPUT)
+    if (fighting) wear(f)
     if (fighting) f.energy = Math.min(FULL, f.energy + 0.035)
     if (!f.guard) f.poise = Math.min(FULL, f.poise + 0.35)
   }
@@ -490,7 +536,7 @@ export function step(w: World, inputs: [Input, Input]): void {
 
   // Tidak saling tembus di lantai yang sama
   const [a, b] = w.f
-  const gap = (a.hero.w + b.hero.w) / 2 - 8
+  const gap = (a.hero.w * sizeOf(a) + b.hero.w * sizeOf(b)) / 2 - 8
   if (a.ground && b.ground && a.y === b.y && !a.down && !b.down && a.hp > 0 && b.hp > 0 && Math.abs(a.x - b.x) < gap) {
     const push = (gap - Math.abs(a.x - b.x)) / 2
     const d = a.x <= b.x ? -1 : 1

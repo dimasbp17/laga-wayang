@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { SHOWCASE } from '../art/hero'
-import type { HeroId } from '../core/heroes'
+import type { HeroId, MoveId } from '../core/heroes'
 import { newMatch, type Fighter } from '../core/logic'
 import { bakeDecor, embers, KAYON_ORIGIN, KAYON_RES } from './decor'
 import { FighterView } from './FighterView'
@@ -28,6 +28,10 @@ interface Side {
 
 /** Pengecil di panggung untuk yang mahkotanya menjulang, supaya tidak tertutup tombol di HP */
 const FIT: Partial<Record<HeroId, number>> = { rahwana: 0.84 }
+
+/** Jurus yang diperagakan di panggung. Tukikan Gatotkaca butuh ruang terbang, jadi ia memeragakan Brajamusti. */
+const DEMO: Partial<Record<HeroId, MoveId>> = { gatotkaca: 'ulti' }
+const demoOf = (f: Fighter) => ({ id: DEMO[f.hero.id] ?? 'skill', t: 0, done: [] })
 
 const part = (t: number, dur: number) => Phaser.Math.Clamp(t / dur, 0, 1)
 const out = (k: number) => 1 - (1 - k) ** 3
@@ -113,7 +117,7 @@ export class SelectScene extends Phaser.Scene {
   private demo(side: 0 | 1) {
     const s = this.sides[side]
     if (s.f.act || this.clashT >= 0) return
-    s.f.act = { id: 'skill', t: 0, done: [] }
+    s.f.act = demoOf(s.f)
     playTitle('kunci')
     const [x, y] = this.spot(side)
     this.fx.shake = 6
@@ -125,7 +129,7 @@ export class SelectScene extends Phaser.Scene {
     if (!this.ready()) return done()
     this.onClash = done
     this.clashT = 0
-    for (const s of this.sides) s.f.act = { id: 'skill', t: 0, done: [] }
+    for (const s of this.sides) s.f.act = demoOf(s.f)
   }
 
   update(_: number, delta: number) {

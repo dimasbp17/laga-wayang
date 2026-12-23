@@ -379,7 +379,8 @@ button:disabled {
 /* HP mendatar: dua baris wajah yang lebih pendek supaya tetap mudah diketuk */
 @media (orientation: landscape) and (max-height: 500px) {
   .deret { --kol: 4; }
-  .wajah { aspect-ratio: 1.45; }
+  .wajah { aspect-ratio: 1.6; }
+  .plat .jurus { gap: 0 8px; font-size: 0.86em; line-height: 1.15; }
   .wajah canvas { height: auto !important; aspect-ratio: 1; align-self: start; margin-top: -14%; }
   .plat .julukan, .plat .khas { display: none; }
 }

@@ -74,7 +74,7 @@ export function HelpList({ solo, touch, heroes }: { solo: boolean; touch: boolea
     ['light', 'Pukul, tekan 3 kali untuk beruntun'],
     ['skill', solo ? `${hero.moves.skill.name}, lalu tunggu terisi lagi` : 'Jurus 1, lalu tunggu terisi lagi'],
     ['skill2', solo ? `${hero.moves.skill2.name}, lalu tunggu terisi lagi` : 'Jurus 2, lalu tunggu terisi lagi'],
-    ['ulti', solo ? `${hero.moves.ulti.name}, saat bar biru penuh` : 'Pamungkas, saat bar biru penuh'],
+    ['ulti', solo ? `${hero.moves.ulti.name}, saat bar biru penuh${hero.moves.ulti.once ? ' (sekali per ronde)' : ''}` : 'Pamungkas, saat bar biru penuh'],
   ]
   return (
     <div className="flex w-full flex-col items-center gap-1 text-sm leading-tight">
