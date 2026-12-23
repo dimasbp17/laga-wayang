@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ArenaId } from './art/latar'
 import type { Level } from './core/ai'
 import type { HeroId } from './core/heroes'
 
@@ -19,11 +20,13 @@ interface Choices {
   mode: Mode
   level: Level
   heroes: [HeroId, HeroId]
+  /** 'acak' = arena berganti sendiri tiap laga */
+  arena: ArenaId | 'acak'
   /** Tampilkan bantuan tombol keyboard di bawah arena */
   help: boolean
   sound: boolean
 }
 /** Pilihan terakhir saja; pertandingan tidak disimpan. */
 export const useLaga = create<Choices & { set: (s: Partial<Choices>) => void }>()(
-  persist((set) => ({ mode: 'komputer', level: 'mudah', heroes: ['gatotkaca', 'hanoman'], help: true, sound: true, set }), { name: 'laga-wayang' }),
+  persist((set) => ({ mode: 'komputer', level: 'mudah', heroes: ['gatotkaca', 'hanoman'], arena: 'acak', help: true, sound: true, set }), { name: 'laga-wayang' }),
 )

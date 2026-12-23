@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { defeatPose, LINE, victoryPose } from '../art/hero'
+import type { ArenaId } from '../art/latar'
 import { newMind, think, type Level } from '../core/ai'
 import type { HeroId } from '../core/heroes'
 import { GROUND, H, isHidden, newMatch, PLATFORMS, sizeOf, step, W, type Input, type World } from '../core/logic'
@@ -16,6 +17,7 @@ const ease = (k: number) => 1 - (1 - Math.max(0, Math.min(1, k))) ** 3
 
 export interface ArenaSession {
   heroes: [HeroId, HeroId]
+  arena: ArenaId
   /** Tingkat lawan komputer; null = dua pemain */
   level: Level | null
   labels: [string, string]
@@ -63,9 +65,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create() {
-    this.back = new Backdrop(this)
+    this.back = new Backdrop(this, this.session.arena)
     this.under = this.add.graphics()
-    this.views = [new FighterView(this, 'petarung-0'), new FighterView(this, 'petarung-1')]
+    this.views = [new FighterView(this, 'petarung-0', true), new FighterView(this, 'petarung-1', true)]
     this.over = this.add.graphics().setDepth(4)
     this.cameras.main.setOrigin(0)
     onResize(this, () => {

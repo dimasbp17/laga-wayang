@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ARENAS } from '../art/latar'
 import { HEROES, type HeroId } from '../core/heroes'
 import { canUlti, FULL } from '../core/logic'
 import { pauseArena, showFinale, startArena } from '../game/game'
@@ -23,7 +24,8 @@ export function Fight() {
 
 function Match({ onAgain }: { onAgain: () => void }) {
   const go = useApp((s) => s.go)
-  const { mode, level, heroes, help, sound, set } = useLaga()
+  const { mode, level, heroes, arena, help, sound, set } = useLaga()
+  const [place] = useState(() => (arena === 'acak' ? ARENAS[Math.floor(Math.random() * ARENAS.length)].id : arena))
   const solo = mode === 'komputer'
   const pads = useRef<[Pad, Pad]>([newPad(), newPad()])
   const skill = useRef<HTMLButtonElement>(null)
@@ -47,6 +49,7 @@ function Match({ onAgain }: { onAgain: () => void }) {
     () =>
       startArena({
         heroes,
+        arena: place,
         level: solo ? level : null,
         labels: solo ? [' (Kamu)', ' (Komputer)'] : [' (P1)', ' (P2)'],
         read(side) {

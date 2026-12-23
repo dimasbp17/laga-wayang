@@ -7,6 +7,13 @@ export const LINE = '#2A1A1E'
 export const GOLD = '#F2B632'
 const GOLD_DARK = '#B9771A'
 
+/** Garis tepi terang di luar garis hitam, supaya pahlawan tidak menyaru dengan latar arena */
+const RIM = '#FFF6DF'
+/** Tebal garis tepi yang sedang dilukis; 0 = melukis pahlawannya. Saat > 0 hanya garis luar yang digambar. */
+let rim = 0
+/** Garis setipis ini hanya dipakai detail di dalam badan, jadi tidak perlu garis tepi */
+const INNER = 2.2
+
 const paths = new Map<string, Path2D>()
 const path = (d: string) => {
   let p = paths.get(d)
@@ -19,28 +26,33 @@ const path = (d: string) => {
 }
 /** Bentuk berisi warna dengan garis tepi */
 export function shape(c: C, d: string, fill: string, line = 3) {
+  if (rim && line <= INNER) return
   const p = path(d)
   if (line) {
-    c.strokeStyle = LINE
-    c.lineWidth = line
+    c.strokeStyle = rim ? RIM : LINE
+    c.lineWidth = line + rim * 2
     c.stroke(p)
   }
+  if (rim) return
   c.fillStyle = fill
   c.fill(p)
 }
 function stroke(c: C, d: string, color: string, width: number) {
-  c.strokeStyle = color
-  c.lineWidth = width
+  if (rim && (color !== LINE || width <= INNER)) return
+  c.strokeStyle = rim ? RIM : color
+  c.lineWidth = width + rim * 2
   c.stroke(path(d))
 }
 function dot(c: C, x: number, y: number, r: number, fill: string, line = 0) {
+  if (rim && line <= INNER) return
   c.beginPath()
   c.arc(x, y, r, 0, Math.PI * 2)
   if (line) {
-    c.strokeStyle = LINE
-    c.lineWidth = line
+    c.strokeStyle = rim ? RIM : LINE
+    c.lineWidth = line + rim * 2
     c.stroke()
   }
+  if (rim) return
   c.fillStyle = fill
   c.fill()
 }
@@ -602,6 +614,7 @@ function weapon(c: C, id: HeroId, j: Joint, f: Fighter | null, hand: 'F' | 'B') 
 }
 
 function glow(c: C, x: number, y: number, r: number, rgb: string) {
+  if (rim) return
   const g = c.createRadialGradient(x, y, 1, x, y, r)
   g.addColorStop(0, `rgba(${rgb}, 0.95)`)
   g.addColorStop(1, `rgba(${rgb}, 0)`)
@@ -621,8 +634,9 @@ function ribbon(c: C, x: number, y: number, dx: number, dy: number, len: number,
   }
   c.lineCap = 'butt'
   for (const [col, w] of [[LINE, 10.5], [color, 6.8]] as const) {
-    c.strokeStyle = col
-    c.lineWidth = w
+    if (rim && col !== LINE) break
+    c.strokeStyle = rim ? RIM : col
+    c.lineWidth = w + rim * 2
     curve()
   }
   c.lineCap = 'round'
@@ -640,8 +654,9 @@ function tail(c: C, hipY: number, time: number, burning: boolean, look: Look) {
     c.stroke()
   }
   for (const [col, w] of [[LINE, 11.5], [look.shade, 7.4], [look.skin, 4]] as const) {
-    c.strokeStyle = col
-    c.lineWidth = w
+    if (rim && col !== LINE) break
+    c.strokeStyle = rim ? RIM : col
+    c.lineWidth = w + rim * 2
     d(s)
   }
   if (burning) {
@@ -734,7 +749,7 @@ function skirt(c: C, id: HeroId, look: Look, w0: number, pose: Pose) {
     for (let row = 0; row < 3; row++) {
       const from = mix(-w, l, (row + 0.4) / 3.4)
       const cell = (mix(w, r, (row + 0.4) / 3.4) - from) / 5
-      for (let col = 0; col < 5; col++) if ((row + col) % 2) c.fillRect(from + col * cell, row * 6.4 - 0.6, cell, 6.4)
+      for (let col = 0; col < 5 && !rim; col++) if ((row + col) % 2) c.fillRect(from + col * cell, row * 6.4 - 0.6, cell, 6.4)
     }
   } else {
     stroke(c, `M${n(l + 4)} 15Q${n(sway)} 20.6 ${n(r - 4)} 15`, GOLD, 2.4)
@@ -758,6 +773,7 @@ function skirt(c: C, id: HeroId, look: Look, w0: number, pose: Pose) {
 
 /** Sapuan cahaya di belakang pukulan/tendangan, dihitung dari pose beberapa saat sebelumnya. */
 function trail(c: C, id: HeroId, f: Fighter) {
+  if (rim) return
   const act = f.act!
   const key = `${id}.${act.id}`
   const hit = f.hero.moves[act.id].hits.find((h) => act.t >= h.from - 3 && act.t <= h.to + 4)
@@ -787,6 +803,13 @@ function trail(c: C, id: HeroId, f: Fighter) {
     c.fill()
   }
   c.globalAlpha = base
+}
+
+/** Garis tepi terang mengelilingi pahlawan; panggil tepat sebelum `drawHero` dengan pose yang sama. */
+export function drawRim(c: C, id: HeroId, pose: Pose, time: number, f: Fighter, width = 2.2) {
+  rim = width
+  drawHero(c, id, pose, time, f)
+  rim = 0
 }
 
 /** Gambar pahlawan dengan kaki di (0,0), menghadap kanan. */

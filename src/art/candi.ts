@@ -1,10 +1,9 @@
-/** Peta "Candi di Kaki Merapi". Digambar sekali ke kanvas dalam satuan dunia, lalu dipakai Phaser sebagai tekstur. */
-import { GROUND, PLATFORMS, W } from '../core/logic'
-import { GOLD, shape } from './hero'
+/** Pemandangan layar judul: candi di kaki Merapi. Digambar sekali ke kanvas dalam satuan dunia, lalu dipakai Phaser sebagai tekstur. */
+import { GROUND, W } from '../core/logic'
 
 type C = CanvasRenderingContext2D
 
-export function poly(c: C, pts: [number, number][], fill: string | CanvasGradient) {
+function poly(c: C, pts: [number, number][], fill: string | CanvasGradient) {
   c.beginPath()
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
   c.closePath()
@@ -58,11 +57,7 @@ function palm(c: C, x: number, base: number, h: number, lean: number, color: str
   }
 }
 
-/** Letak tiang obor; apinya digambar terpisah supaya bisa bergerak */
-export const TORCHES = [90, 870]
-
-/** `props` = batu melayang & tiang obor (hanya untuk arena) */
-export function drawBackdrop(c: C, props = true) {
+export function drawBackdrop(c: C) {
   const [L, R] = [-700, W + 700]
   const sky = c.createLinearGradient(0, -120, 0, GROUND)
   sky.addColorStop(0, '#3A2A6B')
@@ -175,31 +170,4 @@ export function drawBackdrop(c: C, props = true) {
       c.fill()
     }
   }
-
-  if (!props) return
-  // Batu melayang
-  c.lineJoin = 'round'
-  for (const p of PLATFORMS) {
-    c.save()
-    c.translate(p.x, p.y)
-    shape(c, `M4 8L22 34L48 40L70 58L104 60L124 42L160 36L${p.w - 6} 8Z`, '#5E4156', 5)
-    shape(c, 'M22 34L48 40L70 58L104 60L124 42L160 36L150 22H34Z', '#4A3148', 0)
-    shape(c, `M-4 0H${p.w + 4}V14H-4Z`, '#C69A74', 5)
-    c.fillStyle = '#E9C499'
-    c.fillRect(-2, 0, p.w + 4, 4)
-    c.fillStyle = GOLD
-    for (let x = 16; x < p.w - 6; x += 24) poly(c, [[x, 5.5], [x + 5, 9], [x, 12.5], [x - 5, 9]], GOLD)
-    // Rumput menjuntai
-    for (const x of [6, 52, 128, 170]) shape(c, `M${x} 13C${x} 24 ${x + 6} 26 ${x + 5} 13Z`, '#6FA04A', 2)
-    c.restore()
-  }
-  // Tiang obor
-  for (const x of TORCHES) {
-    c.save()
-    c.translate(x, GROUND - 6)
-    shape(c, 'M-4 0L-3 -92H3L4 0Z', '#6B4226', 4)
-    shape(c, 'M-11 -104H11L6 -88H-6Z', GOLD, 4)
-    c.restore()
-  }
 }
-

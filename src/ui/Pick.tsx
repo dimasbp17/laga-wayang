@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { drawHero, IDLE } from '../art/hero'
+import { ARENAS } from '../art/latar'
 import { LEVELS } from '../core/ai'
 import { HERO_LIST, HEROES, type HeroId } from '../core/heroes'
 import { selectScene, showSelect } from '../game/game'
@@ -42,10 +43,10 @@ function Meter({ label, value }: { label: string; value: number }) {
 
 export function Pick() {
   const go = useApp((s) => s.go)
-  const { mode, level, heroes, set } = useLaga()
+  const { mode, level, heroes, arena, set } = useLaga()
   const solo = mode === 'komputer'
   const [clash, setClash] = useState(false)
-  /** Yang sedang memilih: 0 = kiri, 1 = kanan, 2 = keduanya sudah siap */
+  /** Yang sedang dipilih: 0 = pahlawan kiri, 1 = pahlawan kanan, 2 = arena (keduanya sudah siap) */
   const [turn, setTurn] = useState<Side | 2>(0)
   const root = useRef<HTMLDivElement>(null)
 
@@ -87,6 +88,12 @@ export function Pick() {
     else go('title')
   }
 
+  const slide = (step: number) => {
+    if (clash) return
+    const ids = ['acak' as const, ...ARENAS.map((a) => a.id)]
+    set({ arena: ids[(ids.indexOf(arena) + step + ids.length) % ids.length] })
+    playTitle('pilih')
+  }
   const move = (side: Side, code: string) => {
     const tiles = [...root.current!.querySelectorAll<HTMLElement>(`[data-sisi="${side}"] .wajah:not(.acak)`)]
     const cols = tiles.filter((t) => t.offsetTop === tiles[0].offsetTop).length
@@ -101,6 +108,7 @@ export function Pick() {
     const { code } = e
     if (/^(Key[WASD]|Arrow\w+)$/.test(code)) {
       if (turn < 2) move(turn as Side, code)
+      else if (/^(Key[AD]|ArrowLeft|ArrowRight)$/.test(code)) slide(/A$|Left$/.test(code) ? -1 : 1)
     } else if (e.repeat) return
     else if (code === 'Escape' || code === 'Backspace') back()
     // Tombol yang dipilih lewat Tab tetap bekerja seperti biasa
@@ -118,11 +126,13 @@ export function Pick() {
 
   const names = solo ? ['Pahlawanmu', 'Lawan'] : ['Pemain 1', 'Pemain 2']
   const touch = matchMedia('(pointer: coarse)').matches
-  const title = turn === 2 ? 'Siap bertarung!' : solo ? (turn ? 'Pilih lawan' : 'Pilih pahlawanmu') : `Giliran pemain ${turn + 1}`
+  const title = turn === 2 ? 'Pilih arena' : solo ? (turn ? 'Pilih lawan' : 'Pilih pahlawanmu') : `Giliran pemain ${turn + 1}`
+  const place = ARENAS.find((a) => a.id === arena)
   return (
     <div
       ref={root}
       className="pilih"
+      data-giliran={turn}
       data-adu={clash || undefined}
       // Setelah diklik, fokus dilepas supaya Enter mengunci pilihan, bukan menekan tombol tadi lagi
       onClick={(e) => e.detail > 0 && (document.activeElement as HTMLElement | null)?.blur()}
@@ -179,6 +189,16 @@ export function Pick() {
       })}
 
       <div className="tengah">
+        {turn === 2 && (
+          <div className="arena" role="group" aria-label="Arena">
+            <button type="button" aria-label="Arena sebelumnya" onClick={() => slide(-1)}>‹</button>
+            <div key={arena} className="gambar" style={place && { backgroundImage: `url("${place.url}")` }}>
+              {!place && <i aria-hidden>?</i>}
+              <b aria-live="polite">{place?.name ?? 'Arena acak'}</b>
+            </div>
+            <button type="button" aria-label="Arena berikutnya" onClick={() => slide(1)}>›</button>
+          </div>
+        )}
         {solo && (
           <>
             <span className="petunjuk">Kekuatan lawan</span>

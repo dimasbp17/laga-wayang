@@ -75,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     bakeDecor(this)
-    this.back = new Backdrop(this, false)
+    this.back = new Backdrop(this)
     this.rays = this.add.graphics({ x: W / 2, y: 285 }).setBlendMode(Phaser.BlendModes.ADD)
     for (let i = 0; i < 12; i++) {
       // Sinar mulai dari tepi matahari, bukan dari satu titik

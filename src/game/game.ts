@@ -1,5 +1,6 @@
 /** Satu Phaser.Game untuk seluruh aplikasi; React (menu & tombol) tampil di atas kanvasnya. */
 import Phaser from 'phaser'
+import { loadArenas } from '../art/latar'
 import type { HeroId } from '../core/heroes'
 import { ArenaScene, type ArenaSession } from './ArenaScene'
 import { FinaleScene, type FinaleSession } from './FinaleScene'
@@ -21,7 +22,8 @@ function sizeOf(el: HTMLElement) {
 
 export async function bootGame(parent: HTMLElement): Promise<void> {
   // Teks Phaser digambar sekali, jadi hurufnya harus sudah siap; huruf logo ikut supaya tidak berganti di tengah animasi
-  await Promise.all(['800 40px "Baloo 2"', '40px "Berkshire Swash"'].map((f) => document.fonts.load(f))).catch(() => {})
+  const fonts = Promise.all(['800 40px "Baloo 2"', '40px "Berkshire Swash"'].map((f) => document.fonts.load(f))).catch(() => {})
+  await Promise.all([fonts, loadArenas()])
   const g = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

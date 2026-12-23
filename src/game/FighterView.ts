@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { drawHero, poseOf, type Pose } from '../art/hero'
+import { drawHero, drawRim, poseOf, type Pose } from '../art/hero'
 import type { Fighter } from '../core/logic'
 
 /** Bidang gambar di sekitar kaki; cukup untuk gada Bima yang terangkat penuh. */
@@ -13,7 +13,8 @@ export class FighterView {
   private tex: Phaser.Textures.CanvasTexture
   private res = 0
 
-  constructor(scene: Phaser.Scene, private key: string) {
+  /** `rim` = beri garis tepi terang (di arena, supaya tidak menyaru dengan latar) */
+  constructor(scene: Phaser.Scene, private key: string, private rim = false) {
     if (scene.textures.exists(key)) scene.textures.remove(key)
     this.tex = scene.textures.createCanvas(key, 2, 2)!
     this.image = scene.add.image(0, 0, key).setOrigin(0.5, UP / (UP + DOWN))
@@ -33,6 +34,7 @@ export class FighterView {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.clearRect(0, 0, this.tex.width, this.tex.height)
     c.setTransform(this.res, 0, 0, this.res, HALF * this.res, UP * this.res)
+    if (this.rim) drawRim(c, f.hero.id, pose, time, f)
     drawHero(c, f.hero.id, pose, time, f)
     if (f.guard) {
       c.strokeStyle = 'rgba(190, 230, 255, 0.85)'

@@ -3,7 +3,7 @@
 Game pertarungan 1 lawan 1 tokoh wayang (Gatotkaca, Arjuna, Bima, Hanoman, Rahwana, Karna). Asalnya dari game "Laga Wayang" di proyek `game-anak`, sekarang berdiri sendiri.
 Stack: Phaser 4 (dunia permainan), React 19 + Tailwind CSS v4 (menu & tombol layar), Zustand, TypeScript, Vite, vite-plugin-pwa. Package manager: **pnpm**.
 
-Perintah: `pnpm dev`, `pnpm build` (harus lolos tanpa error TypeScript), `pnpm preview`, `pnpm adu`, `pnpm icons` (ikon PWA dari `public/icon.png`).
+Perintah: `pnpm dev`, `pnpm build` (harus lolos tanpa error TypeScript), `pnpm preview`, `pnpm adu`, `pnpm latar` (membuat ulang SVG latar arena), `pnpm icons` (ikon PWA dari `public/icon.png`).
 
 ## Aturan
 - Bahasa Indonesia untuk semua teks. Landscape & portrait, keyboard & layar sentuh.
@@ -16,7 +16,7 @@ src/
     heroes.ts  sifat & jurus (waktu dalam frame, 60/detik)
     logic.ts   mesin pertarungan: step(world, [input, input]), dunia 960 x 540
     ai.ts      lawan komputer
-  art/    gambar kanvas 2D dalam satuan dunia: hero.ts (rangka & pose), candi.ts (peta), gunungan.ts (pembuka candi.ts (peta), props.ts logo), props.ts (api, panah)
+  art/    gambar kanvas 2D dalam satuan dunia: hero.ts (rangka & pose), candi.ts (pemandangan layar judul), latar.ts + latar/*.svg (arena), gunungan.ts (pembuka & logo), props.ts (api, panah)
   game/   Phaser: game.ts (satu Phaser.Game + fungsi untuk React), TitleScene, SelectScene, ArenaScene, HudScene, FinaleScene (penutup laga),
           FighterView (pahlawan → tekstur), Backdrop, fx.ts (efek), decor.ts (hiasan menu), paint.ts (bake, fitView), synth.ts + sounds.ts, music.ts (gamelan menu)
   ui/     React di atas kanvas: Title (+ Logo), Pick, Fight, controls (keyboard & analog), help (daftar tombol)
@@ -30,8 +30,16 @@ src/
 ## Layar judul
 - Urutan: gunungan di kelir terangkat → pahlawan masuk → logo → "Tekan tombol apa saja" → menu. Pembuka hanya diputar sekali per kunjungan (`opened` di `store.ts`).
 - `TitleScene` menghitung semua letak dari waktu `t` (`LIFT`, `LOGO`, `END`, `at` tiap pahlawan di `CAST`); logo & menu di `ui/Title.tsx`, gayanya di `index.css`.
-- Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Memilihnya bergiliran seperti PES (permintaan user): kiri dulu, Enter mengunci, lalu kanan, lalu mulai; A/D dan panah sama-sama menggerakkan sisi yang sedang memilih, Esc mundur satu langkah, mengetuk wajah di sisi lain memindahkan giliran (`turn` di `Pick.tsx`, `setTurn`/`lock` di `SelectScene`). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
+- Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Memilihnya bergiliran seperti PES (permintaan user): kiri dulu, Enter mengunci, lalu kanan, lalu arena, lalu mulai; A/D dan panah sama-sama menggerakkan yang sedang dipilih, Esc mundur satu langkah, mengetuk wajah di sisi lain memindahkan giliran (`turn` di `Pick.tsx`, `setTurn`/`lock` di `SelectScene`). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
 - Huruf logo & menu: Berkshire Swash; huruf lain: Baloo 2.
+
+## Latar arena
+- Empat arena (Keraton Senja, Candi Malam, Padepokan Bambu, Pantai Karang) digambar ulang dari gambar rujukan user. SVG di `src/art/latar/` dibuat oleh `scripts/latar/<nama>.ts` (alat gambar bersama: `alat.ts`). Ubah skripnya lalu `pnpm latar`; jangan sunting SVG-nya.
+- Koordinat di skrip memakai piksel gambar rujukan (2576 x 1449); `SKALA` mengubahnya ke satuan dunia. Kaki pahlawan di y ≈ 1207. Pijakan digambar tepat di `PLATFORMS`, jadi mengubah `PLATFORMS` berarti `pnpm latar` lagi.
+- SVG lebih luas dari arena (`LATAR` di `art/latar/ukuran.ts`) supaya layar lebar & tegak terisi. Hindari filter SVG (lambat di iOS).
+- Pahlawan tidak boleh menyaru dengan latar (keluhan user). Dua penjaganya: `A.jarak(warna, alfa)` memudarkan latar di setinggi badan (dipanggil sebelum sisi atas pijakan), dan garis tepi terang `drawRim` di `art/hero.ts` (hanya di arena, lewat `rim` di `FighterView`). Hindari lantai & benda pekat berwarna kulit/emas di y 800–1250.
+- `art/latar.ts`: nama, letak api anglo (digerakkan `Backdrop`), dan `air` (daun, kunang-kunang). Semua SVG dimuat di `bootGame`.
+- Arena baru: skrip di `scripts/latar/`, daftarkan di `scripts/latar.ts`, lalu `ArenaId` dan `ARENAS`. Otomatis muncul di layar pilih; "Arena acak" berganti tiap laga.
 
 ## Akhir ronde & laga
 - Akhir ronde di `ArenaScene` (`koT` = detik sejak ronde usai): kamera ke yang tumbang, lalu setelah `FALL` detik ke pemenang yang bersorak. Tulisan "KO!" dan pita pemenang di `HudScene`.

@@ -320,6 +320,35 @@ button:disabled {
 .tengah .papan > span { min-height: clamp(50px, 11dvh, 78px); }
 .tengah .papan b { font-size: clamp(20px, 4.6vmin, 34px); }
 .tengah .saklar button { padding-inline: clamp(7px, 1vw, 14px); }
+/* Pilih arena: potongan 960 x 540 dari SVG latar (batasnya di art/latar/ukuran.ts) */
+.arena { position: relative; width: min(100%, 300px); animation: papan-masuk 260ms both; }
+.arena .gambar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border: 3px solid #f2b632;
+  background: linear-gradient(#5b1320, #35091a) no-repeat 49.9% 30% / 201% auto;
+  animation: nama 200ms ease-out;
+}
+.arena .gambar i { font: 400 clamp(40px, 9vmin, 72px) / 1 'Berkshire Swash', serif; color: #ffe08a; translate: 0 -12%; }
+.arena .gambar b { position: absolute; inset: auto 0 0; padding: 2px 4px; background: rgb(26 8 18 / 0.82); color: #ffe9b8; font-size: clamp(12px, 2.3vmin, 17px); text-align: center; }
+.arena > button {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #f2b632;
+  border-radius: 50%;
+  background: #7d1322;
+  color: #ffe9b8;
+  font: 800 28px / 1 var(--font-game);
+  translate: -50% -50%;
+}
+.arena > button:first-child { left: 0; }
+.arena > button:last-child { left: 100%; }
+.arena > button:hover, .arena > button:focus-visible { background: #c5282f; outline: none; }
 .papan-siap > span { background: linear-gradient(#e23a35, #96142a); color: #fff; }
 .papan-siap { animation: siap 900ms ease-in-out infinite !important; }
 @keyframes siap {
@@ -380,6 +409,9 @@ button:disabled {
   .deret { --kol: 4; }
   .wajah { max-width: 100px; }
   .plat { top: 41dvh; }
+  /* Pahlawan sudah pasti: keterangannya diringkas supaya gambar arena muat */
+  .pilih[data-giliran='2'] :is(.jurus, .khas, .julukan, .petunjuk) { display: none; }
+  .arena { width: min(58vw, 30dvh); }
 }
 /* HP mendatar: dua baris wajah yang lebih pendek supaya tetap mudah diketuk */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -388,6 +420,8 @@ button:disabled {
   .plat .jurus { gap: 0 8px; font-size: 0.86em; line-height: 1.15; }
   .wajah canvas { height: auto !important; aspect-ratio: 1; align-self: start; margin-top: -14%; }
   .plat .julukan, .plat .khas { display: none; }
+  .arena { width: min(76%, 34dvh); }
+  .pilih[data-giliran='2'] .petunjuk { display: none; }
 }
 /* HP tegak yang pendek: keterangan diringkas supaya tidak bertumpuk */
 @media (orientation: portrait) and (max-height: 780px) {
