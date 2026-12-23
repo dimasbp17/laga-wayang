@@ -75,6 +75,8 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
     const m = me.hero.moves[id]
     return !!m.buff || !!m.dive || !!m.shots?.some((q) => q.kind !== 'wave')
   }
+  /** Ayunan lawan sudah lewat dan ia belum siap lagi: waktunya membalas */
+  const open = !!foeMove && !lost && foe.act!.t > foeMove.dur * 0.6 && far < 150
   const helpless = foe.down > 0 || foe.inv > 0
 
   /**
@@ -87,7 +89,10 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
   }
   const ultiReach = reach(ai.ulti) || (helpless && timely('ulti'))
 
-  if (piercer && me.ground && roll(s.guard)) {
+  // Jurus yang tahan pukulan sejak awal dipakai membalas ayunan jarak dekat
+  if (swinging && level_ && me.ground && me.cooldown.skill2 <= 0 && me.hero.moves.skill2.armor?.[0] === 0 && far < 120 && roll(s.special)) {
+    plan.skill2 = true
+  } else if (piercer && me.ground && roll(s.guard)) {
     // Tidak bisa ditangkis: loncati
     plan.jump = true
     plan.x = dir
@@ -103,12 +108,12 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
     hold = 14 + Math.random() * 12
   } else if (me.energy >= FULL && canUlti(me) && timely('ulti') && ultiReach && (level_ || free('ulti')) && me.hp <= me.hero.hp * (ai.ultiBelow ?? 1) && roll(ai.ultiBelow ? Math.max(0.6, s.special) : s.special)) {
     plan.ulti = true
-  } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || free('skill')) && roll(s.special)) {
+  } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || free('skill')) && roll(ai.keep ? Math.max(0.4, s.special) : s.special)) {
     plan.skill = true
   } else if (me.cooldown.skill2 <= 0 && timely('skill2') && reach(ai.skill2) && (level_ || free('skill2')) && roll(s.special)) {
     plan.skill2 = true
   } else if (far < ai.light && level_ && !helpless) {
-    if (roll(s.attack)) {
+    if (roll(open ? s.attack + 0.3 : s.attack)) {
       plan.light = true
       hold = Math.max(hold, 26)
     } else if (roll(0.5)) plan.guard = true
