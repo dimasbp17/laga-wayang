@@ -1,0 +1,47 @@
+# Laga Wayang — panduan proyek
+
+Game pertarungan 1 lawan 1 tokoh wayang (Gatotkaca, Arjuna, Bima, Hanoman, Rahwana, Karna). Asalnya dari game "Laga Wayang" di proyek `game-anak`, sekarang berdiri sendiri.
+Stack: Phaser 4 (dunia permainan), React 19 + Tailwind CSS v4 (menu & tombol layar), Zustand, TypeScript, Vite, vite-plugin-pwa. Package manager: **pnpm**.
+
+Perintah: `pnpm dev`, `pnpm build` (harus lolos tanpa error TypeScript), `pnpm preview`, `pnpm adu`, `pnpm icons` (ikon PWA dari `public/icon.png`).
+
+## Aturan
+- Bahasa Indonesia untuk semua teks. Landscape & portrait, keyboard & layar sentuh.
+- Tanpa permintaan jaringan saat bermain; font dan aset lokal.
+
+## Arsitektur
+```
+src/
+  core/   aturan murni tanpa DOM/Phaser (bisa dijalankan dari node; import antarfile pakai ekstensi .ts)
+    heroes.ts  sifat & jurus (waktu dalam frame, 60/detik)
+    logic.ts   mesin pertarungan: step(world, [input, input]), dunia 960 x 540
+    ai.ts      lawan komputer
+  art/    gambar kanvas 2D dalam satuan dunia: hero.ts (rangka & pose), candi.ts (peta), gunungan.ts (pembuka candi.ts (peta), props.ts logo), props.ts (api, panah)
+  game/   Phaser: game.ts (satu Phaser.Game + fungsi untuk React), TitleScene, SelectScene, ArenaScene, HudScene,
+          FighterView (pahlawan → tekstur), Backdrop, fx.ts (efek), decor.ts (hiasan menu), paint.ts (bake, fitView), synth.ts + sounds.ts, music.ts (gamelan menu)
+  ui/     React di atas kanvas: Title (+ Logo), Pick, Fight, controls (keyboard & analog), help (daftar tombol)
+  store.ts  navigasi & pilihan tersimpan (localStorage `laga-wayang`)
+```
+- Fisika & tabrakan memakai `core/logic.ts`, bukan Arcade Physics, supaya hasilnya pasti dan bisa diadu dari node. Phaser untuk gambar, kamera, efek, suara, loop.
+- React tidak dirender ulang tiap frame; isi ulang jurus ditulis ke variabel CSS `--isi`.
+- Pahlawan digambar ulang tiap frame ke `CanvasTexture`; bidangnya `HALF/UP/DOWN` di `FighterView.ts` (perbesar kalau senjata baru terpotong).
+- Tombol berubah di `controls.tsx` → ubah juga `help.tsx`.
+
+## Layar judul
+- Urutan: gunungan di kelir terangkat → pahlawan masuk → logo → "Tekan tombol apa saja" → menu. Pembuka hanya diputar sekali per kunjungan (`opened` di `store.ts`).
+- `TitleScene` menghitung semua letak dari waktu `t` (`LIFT`, `LOGO`, `END`, `at` tiap pahlawan di `CAST`); logo & menu di `ui/Title.tsx`, gayanya di `index.css`.
+- Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Tiap sisi punya deretan pahlawan lengkap yang selalu tampil dan bisa diganti kapan saja, tanpa giliran atau kunci pilihan (permintaan user, supaya pemain tidak bingung). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
+- Huruf logo & menu: Berkshire Swash; huruf lain: Baloo 2.
+
+## Menambah pahlawan
+1. `core/heroes.ts`: `HeroId` dan entri `HEROES`.
+2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `<id>.ulti`.
+3. Senjata lempar baru: `ShotKind`, `SHOTS` di `logic.ts`, `PROPS` di `art/props.ts`, ekor api `TRAILS` di `game/fx.ts`. Efek khusus: `advance()` di `game/fx.ts`. Pemanah: daftarkan di `ARCHERS` (`art/hero.ts`).
+   Kelebihan yang sudah ada di mesin: `glide`, `shield` (baju zirah), `revive` (bangkit sekali per laga, permata hijau di papan skor). Mahkota yang menjulang: kecilkan lewat `FIT` di `SelectScene.ts`.
+4. `pnpm adu 80` (atau per tingkat, mis. `pnpm adu 80 sulit`): tiap pahlawan sebaiknya menang 40–60% secara keseluruhan.
+
+Rahwana adalah bos akhir. Di Arena kekuatannya disetarakan dengan yang lain; versi bos yang lebih kuat dibuat untuk Susur Peta.
+
+## Menambah mode (rencana: Susur Peta)
+Buat scene baru di `game/`, daftarkan di `game.ts`, tambah layar di `App.tsx` dan tombol di `Title.tsx` (tombol "Susur Peta" sekarang masih nonaktif).
+`W`, `GROUND`, dan `PLATFORMS` di `logic.ts` masih tetap untuk satu arena; peta yang lebih lebar butuh ketiganya dijadikan data per peta.

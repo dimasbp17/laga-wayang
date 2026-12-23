@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { drawHero, IDLE } from '../art/hero'
+import { LEVELS } from '../core/ai'
+import { HERO_LIST, HEROES, type HeroId } from '../core/heroes'
+import { selectScene, showSelect } from '../game/game'
+import { playTitle } from '../game/sounds'
+import { useApp, useLaga } from '../store'
+
+type Side = 0 | 1
+const COLORS = ['#FFD43B', '#66D9E8']
+
+/** Wajah pahlawan untuk deretan pilihan */
+function Face({ id, flip }: { id: HeroId; flip: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    const c = el?.getContext('2d')
+    if (!el || !c) return
+    el.width = el.height = 200
+    c.scale(2, 2)
+    if (flip) {
+      c.translate(100, 0)
+      c.scale(-1, 1)
+    }
+    // Bima lebih besar; dikecilkan supaya semua wajah seukuran
+    const fit = Math.min(1, 104 / HEROES[id].h)
+    c.translate(50, 190)
+    c.scale(1.28 * fit, 1.28 * fit)
+    drawHero(c, id, IDLE, 0)
+  }, [id, flip])
+  return <canvas ref={ref} className="block h-full w-full" aria-hidden />
+}
+
+function Meter({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="meter" role="img" aria-label={`${label} ${value} dari 5`}>
+      <span>{label}</span>
+      {[1, 2, 3, 4, 5].map((n) => <i key={n} data-on={n <= value || undefined} style={{ transitionDelay: `${n * 35}ms` }} />)}
+    </div>
+  )
+}
+
+export function Pick() {
+  const go = useApp((s) => s.go)
+  const { mode, level, heroes, set } = useLaga()
+  const solo = mode === 'komputer'
+  const [clash, setClash] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => showSelect(heroes), [])
+
+  const choose = (side: Side, id: HeroId) => {
+    if (clash) return
+    if (heroes[side] !== id) {
+      set({ heroes: side ? [heroes[0], id] : [id, heroes[1]] })
+      playTitle('pilih')
+    }
+    selectScene()?.setHero(side, id)
+  }
+  const random = (side: Side) => {
+    const rest = HERO_LIST.filter((h) => h.id !== heroes[side])
+    choose(side, rest[Math.floor(Math.random() * rest.length)].id)
+  }
+  const start = () => {
+    if (clash) return
+    setClash(true)
+    const scene = selectScene()
+    if (!scene || matchMedia('(prefers-reduced-motion: reduce)').matches) go('fight')
+    else scene.clash(() => go('fight'))
+  }
+  const back = () => !clash && go('title')
+
+  const move = (side: Side, code: string) => {
+    const tiles = [...root.current!.querySelectorAll<HTMLElement>(`[data-sisi="${side}"] .wajah:not(.acak)`)]
+    const cols = tiles.filter((t) => t.offsetTop === tiles[0].offsetTop).length
+    const n = HERO_LIST.length
+    const at = HERO_LIST.findIndex((h) => h.id === heroes[side])
+    const step = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1, KeyW: -cols, ArrowUp: -cols, KeyS: cols, ArrowDown: cols }[code]!
+    const to = Math.abs(step) === 1 ? (at + step + n) % n : at + step
+    if (to >= 0 && to < n) choose(side, HERO_LIST[to].id)
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const { code } = e
+    if (/^Key[WASD]$/.test(code)) move(0, code)
+    else if (code.startsWith('Arrow')) move(1, code)
+    else if (e.repeat) return
+    else if (code === 'Escape' || code === 'Backspace') back()
+    // Tombol yang dipilih lewat Tab tetap bekerja seperti biasa
+    else if (['Enter', 'NumpadEnter', 'Space'].includes(code) && !(document.activeElement instanceof HTMLButtonElement)) start()
+    else return
+    e.preventDefault()
+  }
+  const latest = useRef(onKey)
+  latest.current = onKey
+  useEffect(() => {
+    const run = (e: KeyboardEvent) => latest.current(e)
+    window.addEventListener('keydown', run)
+    return () => window.removeEventListener('keydown', run)
+  }, [])
+
+  const names = solo ? ['Pahlawanmu', 'Lawan'] : ['Pemain 1', 'Pemain 2']
+  const touch = matchMedia('(pointer: coarse)').matches
+  return (
+    <div
+      ref={root}
+      className="pilih"
+      data-adu={clash || undefined}
+      // Setelah diklik, fokus dilepas supaya Enter memulai laga, bukan menekan tombol tadi lagi
+      onClick={(e) => e.detail > 0 && (document.activeElement as HTMLElement | null)?.blur()}
+    >
+      <header>
+        <button type="button" className="ikon" aria-label="Kembali" onClick={back}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14.5 5l-7 7 7 7" /></svg>
+        </button>
+        <h1>Pilih pahlawan</h1>
+        <div className="saklar" role="group" aria-label="Cara bermain">
+          {(['komputer', 'berdua'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => !clash && set({ mode: m })}>
+              {m === 'komputer' ? 'Lawan komputer' : '2 pemain'}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="vs" aria-hidden>VS</div>
+
+      {([0, 1] as const).map((side) => {
+        const hero = HEROES[heroes[side]]
+        return (
+          <section key={side} className="plat" data-sisi={side} style={{ '--p': COLORS[side] } as CSSProperties} aria-label={names[side]}>
+            <div className="siapa">
+              {names[side]}
+              {!touch && <kbd>{side ? '← →' : 'A D'}</kbd>}
+            </div>
+            <div className="deret" style={{ '--n': HERO_LIST.length + 1 } as CSSProperties}>
+              {HERO_LIST.map((h) => (
+                <button key={h.id} type="button" className="wajah" aria-label={h.name} aria-pressed={h.id === hero.id} style={{ '--w': h.color } as CSSProperties} onClick={() => choose(side, h.id)}>
+                  <span><Face id={h.id} flip={side === 1} /></span>
+                </button>
+              ))}
+              <button type="button" className="wajah acak" aria-label="Pilih acak" onClick={() => random(side)}>
+                <span><i>?</i></span>
+              </button>
+            </div>
+            <div className="isi">
+              <div>
+                <h2 key={hero.id}>{hero.name}</h2>
+                <p className="julukan">{hero.title}</p>
+              </div>
+              <div>
+                <Meter label="Kuat" value={hero.stats.kuat} />
+                <Meter label="Cepat" value={hero.stats.cepat} />
+                <Meter label="Tahan" value={hero.stats.tahan} />
+              </div>
+            </div>
+            <p className="jurus"><span>⚡ {hero.moves.skill.name}</span> <span>🌟 {hero.moves.ulti.name}</span></p>
+            <p className="khas">{hero.trait}</p>
+          </section>
+        )
+      })}
+
+      <div className="tengah">
+        {solo && (
+          <>
+            <span className="petunjuk">Kekuatan lawan</span>
+            <div className="saklar" role="group" aria-label="Kekuatan lawan">
+              {LEVELS.map((l) => (
+                <button key={l.id} type="button" aria-pressed={l.id === level} onClick={() => set({ level: l.id })}>{l.name}</button>
+              ))}
+            </div>
+          </>
+        )}
+        {!solo && touch && <p className="petunjuk">Mode 2 pemain butuh keyboard</p>}
+        <button type="button" className="papan papan-siap" onClick={start}>
+          <span><b>Mulai laga!</b></span>
+        </button>
+      </div>
+    </div>
+  )
+}
