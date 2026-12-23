@@ -43,7 +43,7 @@ src/
 2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `.skill2` / `.ulti` (jurus berefek diri memakai pose `buff`).
 3. Senjata lempar baru: `ShotKind`, `SHOTS` di `logic.ts`, `PROPS` di `art/props.ts`, ekor api `TRAILS` di `game/fx.ts`. Efek khusus: `advance()` di `game/fx.ts`. Pemanah: daftarkan di `ARCHERS` (`art/hero.ts`).
    Mahkota yang menjulang: kecilkan lewat `FIT` di `SelectScene.ts`.
-4. `pnpm adu 80` (atau per tingkat, mis. `pnpm adu 80 sulit`): tiap pahlawan sebaiknya menang 40–60% secara keseluruhan.
+4. `pnpm adu 80` (atau per tingkat, mis. `pnpm adu 80 sulit`): target tiap pahlawan menang 45–55% dan tiap pasangan 35–65% (Gatotkaca lawan Arjuna/Karna 40–45%). Urutan HP: Bima, Gatotkaca, Rahwana, Hanoman, Karna, Arjuna. Hanoman sangat peka: ubah jangkauan atau jeda pukulannya sedikit saja.
 
 Rahwana adalah bos akhir. Di Arena kekuatannya disetarakan dengan yang lain; versi bos yang lebih kuat dibuat untuk Susur Peta.
 

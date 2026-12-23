@@ -109,10 +109,10 @@ export interface World {
 
 /** `power` = besar efek & bunyi; `clash` = panah biasa, saling menghapus bila bertemu */
 export const SHOTS: Record<ShotKind, { r: number; speed: number; power: number; clash?: boolean; hit: Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce'> }> = {
-  sarotama: { r: 12, speed: 12.5, power: 8, clash: true, hit: { dmg: 4, stun: 20, kb: [2.5, -1] } },
-  pasopati: { r: 34, speed: 17, power: 30, hit: { dmg: 32, stun: 34, kb: [12, -7], knock: true, pierce: 1 } },
-  wave: { r: 34, speed: 8.5, power: 18, hit: { dmg: 8, stun: 30, kb: [7, -9], knock: true } },
-  surya: { r: 16, speed: 11.5, power: 12, clash: true, hit: { dmg: 10, stun: 24, kb: [6, -3] } },
+  sarotama: { r: 12, speed: 12.5, power: 8, clash: true, hit: { dmg: 2, stun: 20, kb: [2.5, -1] } },
+  pasopati: { r: 34, speed: 17, power: 30, hit: { dmg: 26, stun: 34, kb: [12, -7], knock: true, pierce: 1 } },
+  wave: { r: 34, speed: 8.5, power: 18, hit: { dmg: 6, stun: 30, kb: [7, -9], knock: true } },
+  surya: { r: 16, speed: 11.5, power: 12, clash: true, hit: { dmg: 13, stun: 24, kb: [6, -3] } },
   kunta: { r: 24, speed: 23, power: 40, hit: { dmg: 44, stun: 40, kb: [15, -9], knock: true } },
   muka: { r: 19, speed: 8.5, power: 6, hit: { dmg: 2, stun: 16, kb: [2.5, -1] } },
 }
