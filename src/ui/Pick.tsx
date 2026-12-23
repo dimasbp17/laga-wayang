@@ -154,7 +154,7 @@ export function Pick() {
                 <Meter label="Tahan" value={hero.stats.tahan} />
               </div>
             </div>
-            <p className="jurus"><span>⚡ {hero.moves.skill.name}</span> <span>🌟 {hero.moves.ulti.name}</span></p>
+            <p className="jurus"><span>⚡ {hero.moves.skill.name}</span> <span>🌀 {hero.moves.skill2.name}</span> <span>🌟 {hero.moves.ulti.name}</span></p>
             <p className="khas">{hero.trait}</p>
           </section>
         )

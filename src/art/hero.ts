@@ -116,7 +116,7 @@ function sample(keys: Keys, t: number): Pose {
 /** Pose serangan pada frame `t`. Gerakan yang lebih lambat memakai pose yang sama, direntangkan. */
 function poseAct(f: Fighter, t: number): Pose {
   const { id } = f.act!
-  const keys = MOVES[`${f.hero.id}.${id}`] ?? MOVES[id]
+  const keys = MOVES[`${f.hero.id}.${id}`] ?? MOVES[id] ?? MOVES.light3
   return sample(keys, (t / f.hero.moves[id].dur) * keys[keys.length - 1][0])
 }
 

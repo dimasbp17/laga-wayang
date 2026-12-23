@@ -2,7 +2,7 @@
  * Mesin pertarungan murni (tanpa DOM), 60 langkah per detik. Dunia 960 x 540, y ke bawah,
  * posisi petarung = titik di antara kedua kakinya. `step()` mengubah World langsung supaya hemat memori.
  */
-import { HEROES, type Hero, type HeroId, type Hit, type Move, type MoveId, type ShotKind } from './heroes.ts'
+import { HEROES, type Hero, type HeroId, type Hit, type Move, type MoveId, type ShotKind, type SkillId } from './heroes.ts'
 
 export const W = 960
 export const H = 540
@@ -24,11 +24,13 @@ export interface Input {
   guard: boolean
   light: boolean
   skill: boolean
+  skill2: boolean
   ulti: boolean
 }
-export const NO_INPUT: Input = { x: 0, jump: false, guard: false, light: false, skill: false, ulti: false }
-type Button = 'jump' | 'light' | 'skill' | 'ulti'
-const BUTTONS: Button[] = ['jump', 'light', 'skill', 'ulti']
+export const NO_INPUT: Input = { x: 0, jump: false, guard: false, light: false, skill: false, skill2: false, ulti: false }
+type Button = 'jump' | 'light' | SkillId | 'ulti'
+const BUTTONS: Button[] = ['jump', 'light', 'skill', 'skill2', 'ulti']
+const SKILLS: SkillId[] = ['skill', 'skill2']
 
 export interface Fighter {
   hero: Hero
@@ -41,7 +43,7 @@ export interface Fighter {
   energy: number
   /** Ketahanan menangkis; habis = tangkisan jebol */
   poise: number
-  cooldown: number
+  cooldown: Record<SkillId, number>
   ground: boolean
   jumps: number
   glide: number
@@ -109,9 +111,9 @@ const SHOTS: Record<ShotKind, { r: number; speed: number; power: number; clash?:
 function spawn(id: HeroId, side: 0 | 1): Fighter {
   const hero = HEROES[id]
   return {
-    hero, x: side ? W - 270 : 270, y: GROUND, vx: 0, vy: 0, face: side ? -1 : 1, hp: hero.hp, energy: 0, poise: FULL, cooldown: 0,
+    hero, x: side ? W - 270 : 270, y: GROUND, vx: 0, vy: 0, face: side ? -1 : 1, hp: hero.hp, energy: 0, poise: FULL, cooldown: { skill: 0, skill2: 0 },
     ground: true, jumps: 0, glide: 0, gliding: false, drop: 0, guard: false, stun: 0, knocked: false, down: 0, inv: 0, revived: false, act: null,
-    buf: { jump: 0, light: 0, skill: 0, ulti: 0 }, held: { jump: false, light: false, skill: false, ulti: false },
+    buf: { jump: 0, light: 0, skill: 0, skill2: 0, ulti: 0 }, held: { jump: false, light: false, skill: false, skill2: false, ulti: false },
   }
 }
 
@@ -222,9 +224,9 @@ function begin(w: World, i: 0 | 1, id: MoveId) {
   f.act = { id, t: 0, done: [] }
   f.guard = false
   f.gliding = false
-  if (id === 'skill') {
-    f.cooldown = f.hero.cooldown
-    f.buf.skill = 0
+  if (id === 'skill' || id === 'skill2') {
+    f.cooldown[id] = f.hero.cooldown[id]
+    f.buf[id] = 0
     emit(w, 'dash', i, f.x, f.y - 50, 10)
   } else if (id === 'ulti') {
     f.energy = 0
@@ -245,10 +247,11 @@ function trySpecial(w: World, i: 0 | 1): boolean {
     begin(w, i, 'ulti')
     return true
   }
-  if (f.buf.skill && f.cooldown <= 0) {
-    begin(w, i, 'skill')
-    return true
-  }
+  for (const id of SKILLS)
+    if (f.buf[id] && f.cooldown[id] <= 0 && (f.ground || !f.hero.moves[id].groundOnly)) {
+      begin(w, i, id)
+      return true
+    }
   return false
 }
 
@@ -470,7 +473,7 @@ export function step(w: World, inputs: [Input, Input]): void {
   for (const i of [0, 1] as const) {
     const f = w.f[i]
     if (f.inv > 0) f.inv--
-    if (f.cooldown > 0) f.cooldown--
+    for (const id of SKILLS) if (f.cooldown[id] > 0) f.cooldown[id]--
     if (f.hp > 0) control(w, i, fighting ? inputs[i] : NO_INPUT)
     if (fighting) f.energy = Math.min(FULL, f.energy + 0.035)
     if (!f.guard) f.poise = Math.min(FULL, f.poise + 0.35)

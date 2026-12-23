@@ -28,7 +28,7 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
   }
   // Tombol serang ditekan berulang, bukan ditahan
   const pulse = w.t % 6 < 3
-  const act = (p: Input): Input => ({ ...p, light: p.light && pulse, skill: p.skill && pulse, ulti: p.ulti && pulse })
+  const act = (p: Input): Input => ({ ...p, light: p.light && pulse, skill: p.skill && pulse, skill2: p.skill2 && pulse, ulti: p.ulti && pulse })
   if (w.t < mind.until) return act(mind.plan)
 
   const me = w.f[i]
@@ -58,8 +58,10 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
     hold = 14 + Math.random() * 12
   } else if (me.energy >= FULL && !helpless && reach(ai.ulti) && (level_ || me.hero.id !== 'bima') && roll(s.special)) {
     plan.ulti = true
-  } else if (me.cooldown <= 0 && !helpless && reach(ai.skill) && (level_ || ai.keep > 0) && roll(s.special)) {
+  } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || ai.keep > 0) && roll(s.special)) {
     plan.skill = true
+  } else if (me.cooldown.skill2 <= 0 && !helpless && reach(ai.skill2) && level_ && roll(s.special)) {
+    plan.skill2 = true
   } else if (far < ai.light && level_ && !helpless) {
     if (roll(s.attack)) {
       plan.light = true

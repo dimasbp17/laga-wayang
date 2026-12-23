@@ -27,6 +27,7 @@ function Match({ onAgain }: { onAgain: () => void }) {
   const solo = mode === 'komputer'
   const pads = useRef<[Pad, Pad]>([newPad(), newPad()])
   const skill = useRef<HTMLButtonElement>(null)
+  const skill2 = useRef<HTMLButtonElement>(null)
   const ulti = useRef<HTMLButtonElement>(null)
   const keys = useRef<GaugeMap>({})
   const [paused, setPaused] = useState(false)
@@ -56,11 +57,14 @@ function Match({ onAgain }: { onAgain: () => void }) {
         },
         onFrame(w) {
           w.f.forEach((f, i) => {
-            const [ready, energy] = [1 - f.cooldown / f.hero.cooldown, f.energy / FULL]
+            const [ready, ready2] = (['skill', 'skill2'] as const).map((id) => 1 - f.cooldown[id] / f.hero.cooldown[id])
+            const energy = f.energy / FULL
             gauge(keys.current[`${i}skill`], ready)
+            gauge(keys.current[`${i}skill2`], ready2)
             gauge(keys.current[`${i}ulti`], energy)
             if (i) return
             gauge(skill.current, ready)
+            gauge(skill2.current, ready2)
             gauge(ulti.current, energy)
           })
         },
@@ -80,7 +84,7 @@ function Match({ onAgain }: { onAgain: () => void }) {
       style={{ touchAction: 'none' }}
       onPointerDownCapture={(e) => e.pointerType === 'touch' && setTouch(true)}
     >
-      {solo && touch && !stopped && <TouchPad pad={() => pads.current[0]} gauges={{ skill, ulti }} />}
+      {solo && touch && !stopped && <TouchPad pad={() => pads.current[0]} gauges={{ skill, skill2, ulti }} />}
       {help && !stopped && !(solo && touch) && <KeyLegend solo={solo} heroes={heroes} gauges={keys.current} />}
       {!stopped && (
         <button

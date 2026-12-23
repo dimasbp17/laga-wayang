@@ -8,14 +8,15 @@ interface Keys {
   guard: string
   light: string
   skill: string
+  skill2: string
   ulti: string
 }
-const SOLO: Keys = { walk: 'A D / ← →', jump: 'W / ↑', guard: 'S / ↓', light: 'J', skill: 'K', ulti: 'L' }
+const SOLO: Keys = { walk: 'A D / ← →', jump: 'W / ↑', guard: 'S / ↓', light: 'J', skill: 'K', skill2: 'I', ulti: 'L' }
 const DUO: [Keys, Keys] = [
-  { walk: 'A D', jump: 'W', guard: 'S', light: 'F', skill: 'G', ulti: 'H' },
-  { walk: '← →', jump: '↑', guard: '↓', light: ',', skill: '.', ulti: '/' },
+  { walk: 'A D', jump: 'W', guard: 'S', light: 'F', skill: 'G', skill2: 'T', ulti: 'H' },
+  { walk: '← →', jump: '↑', guard: '↓', light: ',', skill: '.', skill2: 'L', ulti: '/' },
 ]
-const TOUCH: Keys = { walk: 'Analog kiri / kanan', jump: 'Analog atas / ⬆️', guard: 'Analog bawah / 🛡️', light: '👊', skill: '⚡', ulti: '🌟' }
+const TOUCH: Keys = { walk: 'Analog kiri / kanan', jump: 'Analog atas / ⬆️', guard: 'Analog bawah / 🛡️', light: '👊', skill: '⚡', skill2: '🌀', ulti: '🌟' }
 
 const Cap = ({ children }: { children: ReactNode }) => (
   <kbd className="rounded-md border-b-2 border-black/40 bg-white px-1.5 py-0.5 font-[inherit] leading-none font-extrabold whitespace-nowrap text-ink">{children}</kbd>
@@ -30,7 +31,7 @@ export function KeyLegend({ solo, heroes, gauges }: { solo: boolean; heroes: [He
     <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-end justify-center gap-6 text-[clamp(11px,1.15vw,15px)] font-bold">
       {sides.map((k, i) => {
         const { moves } = HEROES[heroes[i]]
-        const item = (key: string, label: string, gauge?: 'skill' | 'ulti') => (
+        const item = (key: string, label: string, gauge?: 'skill' | 'skill2' | 'ulti') => (
           <span
             key={label}
             ref={gauge && ((el) => void (gauges[`${i}${gauge}`] = el))}
@@ -52,7 +53,8 @@ export function KeyLegend({ solo, heroes, gauges }: { solo: boolean; heroes: [He
             {item(k.jump, 'Loncat')}
             {item(k.guard, 'Tangkis')}
             {item(k.light, 'Pukul')}
-            {item(k.skill, solo ? `⚡ ${moves.skill.name}` : '⚡ Jurus', 'skill')}
+            {item(k.skill, solo ? `⚡ ${moves.skill.name}` : '⚡ Jurus 1', 'skill')}
+            {item(k.skill2, solo ? `🌀 ${moves.skill2.name}` : '🌀 Jurus 2', 'skill2')}
             {item(k.ulti, solo ? `🌟 ${moves.ulti.name}` : '🌟 Pamungkas', 'ulti')}
             {solo && item('Esc', 'Jeda')}
           </div>
@@ -70,7 +72,8 @@ export function HelpList({ solo, touch, heroes }: { solo: boolean; touch: boolea
     ['jump', 'Loncat'],
     ['guard', 'Tangkis (tahan)'],
     ['light', 'Pukul, tekan 3 kali untuk beruntun'],
-    ['skill', solo ? `${hero.moves.skill.name}, lalu tunggu terisi lagi` : 'Jurus, lalu tunggu terisi lagi'],
+    ['skill', solo ? `${hero.moves.skill.name}, lalu tunggu terisi lagi` : 'Jurus 1, lalu tunggu terisi lagi'],
+    ['skill2', solo ? `${hero.moves.skill2.name}, lalu tunggu terisi lagi` : 'Jurus 2, lalu tunggu terisi lagi'],
     ['ulti', solo ? `${hero.moves.ulti.name}, saat bar biru penuh` : 'Pamungkas, saat bar biru penuh'],
   ]
   return (
@@ -99,7 +102,7 @@ export function HelpList({ solo, touch, heroes }: { solo: boolean; touch: boolea
         </tbody>
       </table>
       <p className="opacity-80">
-        Turun dari batu: tangkis + loncat.{solo ? ` ${hero.trait}.` : ' Pemain 2 juga bisa pakai 1 2 3 di numpad.'}
+        Turun dari batu: tangkis + loncat.{solo ? ` ${hero.trait}.` : ' Pemain 2 juga bisa pakai 1 2 5 3 di numpad.'}
       </p>
     </div>
   )

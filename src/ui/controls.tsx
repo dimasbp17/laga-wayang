@@ -2,7 +2,7 @@
 import { useEffect, useRef, type PointerEvent, type RefObject } from 'react'
 import type { Input } from '../core/logic'
 
-type Btn = 'jump' | 'guard' | 'light' | 'skill' | 'ulti'
+type Btn = 'jump' | 'guard' | 'light' | 'skill' | 'skill2' | 'ulti'
 type Key = Btn | 'left' | 'right'
 
 export interface Pad {
@@ -29,16 +29,17 @@ export function readPad(p: Pad): Input {
     guard: on('guard') || y > 0.6,
     light: on('light'),
     skill: on('skill'),
+    skill2: on('skill2'),
     ulti: on('ulti'),
   }
 }
 
 const WASD: Record<string, Key> = { KeyA: 'left', KeyD: 'right', KeyW: 'jump', KeyS: 'guard' }
 const ARROWS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'guard' }
-const SOLO: Record<string, Key> = { ...WASD, ...ARROWS, Space: 'jump', KeyJ: 'light', KeyK: 'skill', KeyL: 'ulti' }
-const LEFT: Record<string, Key> = { ...WASD, KeyF: 'light', KeyG: 'skill', KeyH: 'ulti' }
+const SOLO: Record<string, Key> = { ...WASD, ...ARROWS, Space: 'jump', KeyJ: 'light', KeyK: 'skill', KeyI: 'skill2', KeyL: 'ulti' }
+const LEFT: Record<string, Key> = { ...WASD, KeyF: 'light', KeyG: 'skill', KeyT: 'skill2', KeyH: 'ulti' }
 const RIGHT: Record<string, Key> = {
-  ...ARROWS, Comma: 'light', Period: 'skill', Slash: 'ulti', Numpad1: 'light', Numpad2: 'skill', Numpad3: 'ulti',
+  ...ARROWS, Comma: 'light', Period: 'skill', KeyL: 'skill2', Slash: 'ulti', Numpad1: 'light', Numpad2: 'skill', Numpad5: 'skill2', Numpad3: 'ulti',
 }
 
 /** `onKey` dipanggil tiap ada tombol permainan ditekan (untuk menyembunyikan tombol layar). */
@@ -165,6 +166,7 @@ function PadButton({ pad, k, icon, label, className, ring }: { pad: () => Pad; k
 
 export interface Gauges {
   skill: RefObject<HTMLButtonElement | null>
+  skill2: RefObject<HTMLButtonElement | null>
   ulti: RefObject<HTMLButtonElement | null>
 }
 
@@ -184,7 +186,8 @@ export function TouchPad({ pad, gauges }: { pad: () => Pad; gauges: Gauges }) {
       <Stick pad={pad} />
       <div className="absolute right-[max(3vmin,env(safe-area-inset-right))] bottom-[max(3vmin,env(safe-area-inset-bottom))] h-[46vmin] w-[62vmin]">
         <PadButton pad={pad} k="light" icon="👊" label="Pukul" className="right-0 bottom-0 h-[23vmin] w-[23vmin] bg-[#E8590C]/75" />
-        <PadButton pad={pad} k="skill" icon="⚡" label="Jurus" ring={gauges.skill} className={`right-[25vmin] bottom-0 ${small} bg-[#1C7ED6]/80`} />
+        <PadButton pad={pad} k="skill" icon="⚡" label="Jurus 1" ring={gauges.skill} className={`right-[25vmin] bottom-0 ${small} bg-[#1C7ED6]/80`} />
+        <PadButton pad={pad} k="skill2" icon="🌀" label="Jurus 2" ring={gauges.skill2} className={`right-[41vmin] bottom-[19vmin] ${small} bg-[#0C8599]/80`} />
         <PadButton pad={pad} k="ulti" icon="🌟" label="Pamungkas" ring={gauges.ulti} className={`right-[22vmin] bottom-[19vmin] ${small} bg-[#9C36B5]/85`} />
         <PadButton pad={pad} k="jump" icon="⬆️" label="Loncat" className={`right-[2vmin] bottom-[25vmin] ${small} bg-[#2F9E44]/75`} />
         <PadButton pad={pad} k="guard" icon="🛡️" label="Tangkis" className={`right-[44vmin] bottom-0 ${small} bg-[#495057]/80`} />
