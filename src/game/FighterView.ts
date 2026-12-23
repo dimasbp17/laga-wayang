@@ -46,8 +46,8 @@ export class FighterView {
   }
 
   /** `size` = pembesaran badan (Triwikrama) */
-  draw(f: Fighter, time: number, size = 1) {
-    this.paint(f, time)
+  draw(f: Fighter, time: number, size = 1, pose?: Pose) {
+    this.paint(f, time, pose)
     this.image.setDisplaySize(HALF * 2 * size, (UP + DOWN) * size)
     this.image.setPosition(f.x, f.y).setFlipX(f.face < 0)
   }

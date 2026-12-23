@@ -932,3 +932,34 @@ export const IDLE = STAND
 export const SHOWCASE: Partial<Record<HeroId, Pose>> = {
   bima: P([35, 108], [24, 84], [34, -22], [-30, -10], 6, 6),
 }
+
+const GATHER = P([20, 100], [10, 100], [40, -56], [-26, -40], 12, 14)
+/** Sikap menang khas tiap pahlawan */
+const CHEER: Record<HeroId, Pose> = {
+  // Tinju ke langit, satu tangan di pinggang
+  gatotkaca: P([170, 8], [-46, 92], [24, -10], [-26, -6], -8, 0),
+  // Busur diangkat tinggi
+  arjuna: P([-34, 84], [160, 6], [22, -10], [-24, -6], -6, 0),
+  // Gada terangkat penuh
+  bima: P([158, 14], [-46, 92], [34, -18], [-34, -6], -10, 2),
+  // Bersorak dengan satu kaki terangkat
+  hanoman: P([148, 26], [-150, -24], [62, -96], [-4, -4], -6, 0),
+  // Membentangkan tangan sambil tertawa
+  rahwana: P([124, 24], [-112, -30], [32, -14], [-34, -6], -14, 0),
+  // Keris menunjuk ke matahari
+  karna: P([146, 10], [70, 26], [26, -12], [-28, -6], -4, 0),
+}
+const KNEEL = P([34, 10], [4, 26], [78, -82], [4, -90], 30, 0)
+
+/** Pose menang, `t` detik sejak mulai: menghimpun tenaga, lalu sikap khas sambil bernapas. */
+export function victoryPose(id: HeroId, t: number): Pose {
+  const p = sample([[0, STAND], [8, GATHER], [16, CHEER[id]]], t * 60)
+  const b = Math.sin(t * 4) * Math.min(1, Math.max(0, t - 0.3) * 3)
+  return { ...p, armF: [p.armF[0] + b * 5, p.armF[1]], armB: [p.armB[0] - b * 3, p.armB[1]], lean: p.lean + b * 1.6 }
+}
+/** Pose kalah: terhuyung, lalu jatuh berlutut dengan napas berat. */
+export function defeatPose(t: number): Pose {
+  const p = sample([[0, STAND], [14, P([-20, 50], [-40, 40], [26, -10], [-14, -24], -20, 4)], [36, P([50, 20], [20, 30], [50, -70], [-6, -40], 20, 8)], [48, KNEEL]], t * 60)
+  const b = Math.sin(t * 3) * Math.min(1, Math.max(0, t - 0.8))
+  return { ...p, armF: [p.armF[0] + b * 2, p.armF[1]], lean: p.lean + b * 2.4 }
+}

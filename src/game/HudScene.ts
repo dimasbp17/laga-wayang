@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { GOLD, LINE } from '../art/hero'
 import { canUlti, FULL } from '../core/logic'
-import type { ArenaScene } from './ArenaScene'
+import { FALL, type ArenaScene } from './ArenaScene'
 import { AURA } from './fx'
 import { onResize, rgb } from './paint'
 
@@ -22,6 +22,8 @@ export class HudScene extends Phaser.Scene {
   /** Lebar layar & tinggi tulisan tengah, dalam satuan papan skor */
   private vw = 0
   private mid = 0
+  /** Tinggi pita pemenang ronde, di dekat kakinya */
+  private low = 0
 
   constructor() {
     super('hud')
@@ -44,6 +46,7 @@ export class HudScene extends Phaser.Scene {
       this.cameras.main.setZoom(hs)
       this.vw = view.w / hs
       this.mid = ((205 - view.top) * view.scale) / hs
+      this.low = ((478 - view.top) * view.scale) / hs
       for (const t of [...this.names, this.timer, this.who, this.move, this.shout]) t.setResolution(hs)
       this.paint()
     })
@@ -75,8 +78,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private paint() {
-    const { g, vw, mid, strip } = this
-    const { world: w, fx, session } = this.arena
+    const { g, vw, strip } = this
+    const { world: w, fx, session, koT } = this.arena
     g.clear()
     const len = Math.min(360, vw / 2 - 62)
     w.f.forEach((f, i) => {
@@ -94,13 +97,20 @@ export class HudScene extends Phaser.Scene {
         const cx = right ? x + 12 + n * 24 : x + len - 12 - n * 24
         g.fillStyle(rgb(LINE)).fillCircle(cx, 53, 10.5)
         g.fillStyle(n < w.wins[i] ? rgb(GOLD) : EMPTY).fillCircle(cx, 53, 8)
+        // Butir kemenangan yang baru didapat berdenyut
+        const age = koT - FALL
+        if (age > 0 && w.last === i && n === w.wins[i] - 1) g.lineStyle(3, 0xffe99a, Math.max(0, 1 - (age % 0.7) / 0.7)).strokeCircle(cx, 53, 10 + (age % 0.7) * 34)
       }
     })
     this.timer.setColor(w.timer < 600 ? '#FF8787' : '#ffffff')
     this.put(this.timer, String(Math.max(0, Math.ceil(w.timer / 60))), vw / 2, 46)
 
     strip.clear()
-    const b = fx.banner
+    const won = koT > FALL && w.last !== null ? w.f[w.last] : null
+    const mid = won ? this.low : this.mid
+    const b = won
+      ? { text: `${won.hero.name}${session.labels[w.last!]}`, sub: won.hp >= won.hero.hp ? 'Menang sempurna!' : 'Menang ronde ini', color: won.hero.color, left: w.last === 0, t: 50 + Math.max(0, 10 - (koT - FALL) * 40) }
+      : fx.banner
     this.who.setVisible(!!b)
     this.move.setVisible(!!b)
     if (b) {
@@ -117,13 +127,18 @@ export class HudScene extends Phaser.Scene {
     if (w.phase === 'intro') this.say(w.phaseT < 62 ? `Ronde ${w.round}` : 'Siap…', 72)
     else if (w.phase === 'fight' && w.phaseT < 45) this.say('Mulai!', 84)
     else if (w.phase === 'ko') {
-      if (w.phaseT < 80) this.say(w.last === null ? 'Seri!' : w.timer <= 0 ? 'Waktu habis!' : 'KO!', w.timer <= 0 ? 64 : 100, '#FF6B6B')
-      else if (w.last !== null) this.say(`${w.f[w.last].hero.name}${session.labels[w.last]} menang ronde ini`, 40)
+      if (won) return
+      const ko = w.timer > 0 && w.last !== null
+      this.say(w.last === null ? 'Seri!' : ko ? 'KO!' : 'Waktu habis!', ko ? 150 : 64, '#FF6B6B')
+      // Menghantam layar dari depan, lalu bergetar sebentar
+      const hit = Math.min(1, koT / 0.16)
+      const jolt = Math.max(0, 1 - koT / 0.6) * Math.sin(koT * 70) * 0.035
+      this.shout.setScale(1 + (1 - hit) ** 2 * 2.6).setAlpha(hit * Math.min(1, (FALL - koT) / 0.15)).setRotation(ko ? -0.07 + jolt : 0)
     }
   }
 
   private say(s: string, size: number, color = '#FFD43B') {
-    const t = this.shout
+    const t = this.shout.setScale(1).setAlpha(1).setRotation(0)
     // Ukuran huruf hanya dihitung ulang saat kalimat atau lebar layar berganti
     const key = `${s}|${size}|${this.vw}`
     if (t.name !== key) {

@@ -62,8 +62,14 @@ export function react(fx: Fx, w: World, ev: GameEvent[]) {
       fx.shake = Math.max(fx.shake, p * 0.4)
       add(fx, 2, () => ({ kind: 'ring', x, y: y + rnd(-14, 14), life: rnd(16, 28), size: 60 + p * 2, color }))
       add(fx, 8 + p / 2, () => ({ kind: 'spark', x, y, vx: rnd(-8, 8), vy: rnd(-9, 3), life: rnd(16, 32), size: rnd(2, 5), color }))
-    } else if (e.k === 'ko') fx.shake = 18
-    else if (e.k === 'revive') {
+    } else if (e.k === 'ko') {
+      // Waktu habis: tidak ada yang tumbang, jadi tanpa ledakan
+      if (w.f[e.who].hp > 0) continue
+      fx.shake = 24
+      add(fx, 1, () => ({ kind: 'star', x, y, life: 22, size: 110, color: '#FFF3B0' }))
+      add(fx, 3, () => ({ kind: 'ring', x, y, life: rnd(20, 40), size: rnd(110, 260), color: Math.random() < 0.5 ? '#FFF3B0' : '#FF922B' }))
+      add(fx, 46, () => ({ kind: 'spark', x, y, vx: rnd(-15, 15), vy: rnd(-15, 5), life: rnd(26, 56), size: rnd(2, 7), color: Math.random() < 0.5 ? '#FFD43B' : '#FF6B1A' }))
+    } else if (e.k === 'revive') {
       fx.shake = 14
       fx.banner = { text: hero.moves.ulti.name, sub: `${hero.name} bangkit lagi!`, color: '#37D67A', left: e.who === 0, t: 75 }
       add(fx, 3, () => ({ kind: 'ring', x, y: y + rnd(-10, 40), life: rnd(22, 40), size: rnd(90, 170), color: '#8CF5B5' }))

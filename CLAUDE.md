@@ -17,7 +17,7 @@ src/
     logic.ts   mesin pertarungan: step(world, [input, input]), dunia 960 x 540
     ai.ts      lawan komputer
   art/    gambar kanvas 2D dalam satuan dunia: hero.ts (rangka & pose), candi.ts (peta), gunungan.ts (pembuka candi.ts (peta), props.ts logo), props.ts (api, panah)
-  game/   Phaser: game.ts (satu Phaser.Game + fungsi untuk React), TitleScene, SelectScene, ArenaScene, HudScene,
+  game/   Phaser: game.ts (satu Phaser.Game + fungsi untuk React), TitleScene, SelectScene, ArenaScene, HudScene, FinaleScene (penutup laga),
           FighterView (pahlawan → tekstur), Backdrop, fx.ts (efek), decor.ts (hiasan menu), paint.ts (bake, fitView), synth.ts + sounds.ts, music.ts (gamelan menu)
   ui/     React di atas kanvas: Title (+ Logo), Pick, Fight, controls (keyboard & analog), help (daftar tombol)
   store.ts  navigasi & pilihan tersimpan (localStorage `laga-wayang`)
@@ -33,6 +33,11 @@ src/
 - Pilih pahlawan: `SelectScene` menggambar panggung (warna latar dari `Hero.color`, sikap dari `SHOWCASE` di `art/hero.ts`), `ui/Pick.tsx` mengatur pilihan. Tiap sisi punya deretan pahlawan lengkap yang selalu tampil dan bisa diganti kapan saja, tanpa giliran atau kunci pilihan (permintaan user, supaya pemain tidak bingung). Pahlawan baru di `HEROES` otomatis muncul di kedua deretan.
 - Huruf logo & menu: Berkshire Swash; huruf lain: Baloo 2.
 
+## Akhir ronde & laga
+- Akhir ronde di `ArenaScene` (`koT` = detik sejak ronde usai): kamera ke yang tumbang, lalu setelah `FALL` detik ke pemenang yang bersorak. Tulisan "KO!" dan pita pemenang di `HudScene`.
+- Akhir laga: `FinaleScene` menghitung semua letak dari `t` (`CLOSE`, `LAND`, `TITLE`); judul & tombolnya `Finale` di `ui/Fight.tsx`. Versi kalah hanya untuk lawan komputer.
+- Pose di `art/hero.ts`: `CHEER` (sorak tiap pahlawan) dan `defeatPose`.
+
 ## Jurus
 - Tiap pahlawan: `skill` (Jurus 1), `skill2` (Jurus 2), `ulti` (pamungkas, menunggu energi penuh). `once` = sekali per ronde.
 - Efek berjangka (zirah, menghilang, raksasa, aura) memakai `Buff` di `heroes.ts`; satu petarung hanya punya satu. Warna auranya `AURA` di `game/fx.ts`.
@@ -40,7 +45,7 @@ src/
 
 ## Menambah pahlawan
 1. `core/heroes.ts`: `HeroId` dan entri `HEROES`.
-2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `.skill2` / `.ulti` (jurus berefek diri memakai pose `buff`).
+2. `art/hero.ts`: `LOOKS`, hiasan kepala, senjata, pose `<id>.skill` / `.skill2` / `.ulti` (jurus berefek diri memakai pose `buff`), sikap menang `CHEER`.
 3. Senjata lempar baru: `ShotKind`, `SHOTS` di `logic.ts`, `PROPS` di `art/props.ts`, ekor api `TRAILS` di `game/fx.ts`. Efek khusus: `advance()` di `game/fx.ts`. Pemanah: daftarkan di `ARCHERS` (`art/hero.ts`).
    Mahkota yang menjulang: kecilkan lewat `FIT` di `SelectScene.ts`.
 4. `pnpm adu 80` (atau per tingkat, mis. `pnpm adu 80 sulit`) menampilkan tabel per pasangan dan keseluruhan; angka di luar target bertanda `*`. Angka bergoyang beberapa poin tiap kali jalan, jadi pakai 130 ke atas sebelum memutuskan. Target tiap pahlawan menang 45–55% dan tiap pasangan 35–65% (Gatotkaca lawan Arjuna/Karna 40–45%). Urutan HP: Bima, Gatotkaca, Rahwana, Hanoman, Karna, Arjuna. Hanoman sangat peka: ubah jangkauan atau jeda pukulannya sedikit saja.

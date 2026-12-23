@@ -26,6 +26,15 @@ export function bakeDecor(scene: Phaser.Scene) {
     c.fillStyle = g
     c.fillRect(0, 0, 256, 256)
   })
+  // Kelopak bunga untuk ditabur pada pemenang; warnanya dari `tint`
+  bake(scene, 'kelopak', [-10, -10, 20, 20], 2, (c) => {
+    c.fillStyle = '#fff'
+    c.beginPath()
+    c.moveTo(0, -9)
+    c.bezierCurveTo(8, -5, 7, 6, 0, 9)
+    c.bezierCurveTo(-7, 6, -8, -5, 0, -9)
+    c.fill()
+  })
   // Batik kawung: empat kelopak yang bertemu di tengah, bisa disambung ke segala arah
   bake(scene, 'kawung', [0, 0, 64, 64], 1, (c) => {
     c.strokeStyle = c.fillStyle = '#fff'

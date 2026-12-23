@@ -49,7 +49,28 @@ export function playEvents(events: GameEvent[]) {
     } else if (k === 'ulti') saron([293.7, 349.2, 440, 587.3], 0.07)
     else if (k === 'round') gong(0.4)
     else if (k === 'fight') saron([440, 587.3], 0.09)
-    else if (k === 'ko') gong(0.65)
+    else if (k === 'ko') {
+      gong(0.75)
+      osc('sine', 150, { vol: 0.8, dur: 0.9 }, 30)
+      hiss('lowpass', 1100, { vol: 0.6, dur: 0.7 })
+    }
+  }
+}
+
+/** Gamelan penutup laga: riang untuk pemenang, pelan menurun untuk yang kalah. `t` = detik saat judulnya muncul. */
+export function playFinale(won: boolean, t: number) {
+  hiss('bandpass', 700, { vol: 0.3, dur: 0.6 })
+  if (won) {
+    // Kendang bergulung menuju pendaratan pahlawan
+    for (let n = 0; n < 8; n++) osc('sine', 150, { vol: 0.16 + n * 0.03, dur: 0.12, delay: 0.25 + n * 0.08 }, 70)
+    gong(0.7, t)
+    ;[293.7, 387.6, 445.2, 587.4, 445.2, 587.4, 775.2, 890.4].forEach((f, n) => {
+      osc('triangle', f, { vol: 0.24, dur: 0.8, delay: t + 0.12 + n * 0.11 })
+      osc('sine', f * 2.76, { vol: 0.06, dur: 0.25, delay: t + 0.12 + n * 0.11 })
+    })
+  } else {
+    ;[445.2, 387.6, 337.4, 293.7, 222.6].forEach((f, n) => osc('triangle', f, { vol: 0.2, dur: 1.3, delay: 0.5 + n * 0.26 }))
+    gong(0.6, t)
   }
 }
 

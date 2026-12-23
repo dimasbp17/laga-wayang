@@ -2,6 +2,7 @@
 import Phaser from 'phaser'
 import type { HeroId } from '../core/heroes'
 import { ArenaScene, type ArenaSession } from './ArenaScene'
+import { FinaleScene, type FinaleSession } from './FinaleScene'
 import { HudScene } from './HudScene'
 import { SelectScene } from './SelectScene'
 import { connectSynth } from './synth'
@@ -37,6 +38,7 @@ export async function bootGame(parent: HTMLElement): Promise<void> {
   g.scene.add('select', SelectScene)
   g.scene.add('arena', ArenaScene)
   g.scene.add('hud', HudScene)
+  g.scene.add('finale', FinaleScene)
   new ResizeObserver(() => {
     const { width, height } = sizeOf(parent)
     if (width !== g.scale.width || height !== g.scale.height) g.scale.resize(width, height)
@@ -65,6 +67,13 @@ export function startArena(session: ArenaSession): () => void {
     game?.scene.stop('hud')
     game?.scene.stop('arena')
   }
+}
+
+/** Penutup laga, tampil di atas arena yang sudah selesai */
+export function showFinale(session: FinaleSession): () => void {
+  game?.scene.stop('hud')
+  game?.scene.start('finale', session)
+  return () => void game?.scene.stop('finale')
 }
 
 export function pauseArena(paused: boolean) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { HEROES } from '../core/heroes'
+import { HEROES, type HeroId } from '../core/heroes'
 import { canUlti, FULL } from '../core/logic'
-import { pauseArena, startArena } from '../game/game'
+import { pauseArena, showFinale, startArena } from '../game/game'
 import { useApp, useLaga } from '../store'
 import { newPad, readPad, releasePad, TouchPad, useKeyboard, type Pad } from './controls'
 import { HelpList, KeyLegend, type GaugeMap } from './help'
@@ -99,13 +99,7 @@ function Match({ onAgain }: { onAgain: () => void }) {
         </button>
       )}
       {result ? (
-        <Overlay
-          title={solo ? (result.winner === 0 ? 'Kamu menang!' : 'Kamu kalah') : `Pemain ${result.winner + 1} menang!`}
-          note={`${HEROES[heroes[result.winner]].name} unggul ${result.wins[result.winner]}–${result.wins[result.winner ? 0 : 1]}`}
-        >
-          <Btn primary onClick={onAgain}>Main lagi</Btn>
-          <Btn onClick={() => go('pick')}>Ganti pahlawan</Btn>
-        </Overlay>
+        <Finale {...result} solo={solo} heroes={heroes} onAgain={onAgain} onPick={() => go('pick')} />
       ) : (
         paused && (
           <Overlay title="Jeda">
@@ -117,6 +111,54 @@ function Match({ onAgain }: { onAgain: () => void }) {
             {!(solo && touch) && <Btn onClick={() => set({ help: !help })}>{help ? 'Sembunyikan bantuan' : 'Tampilkan bantuan'}</Btn>}
           </Overlay>
         )
+      )}
+    </div>
+  )
+}
+
+interface FinaleProps {
+  winner: 0 | 1
+  wins: [number, number]
+  solo: boolean
+  heroes: [HeroId, HeroId]
+  onAgain: () => void
+  onPick: () => void
+}
+
+/** Penutup laga. Panggungnya digambar Phaser (`FinaleScene`); judul & tombol di sini muncul mengikuti urutannya. */
+function Finale({ winner, wins, solo, heroes, onAgain, onPick }: FinaleProps) {
+  const [stage, setStage] = useState(0)
+  const won = !solo || winner === 0
+  const loser = winner ? 0 : 1
+  useEffect(
+    () =>
+      showFinale({
+        won,
+        hero: heroes[won ? winner : loser],
+        foe: heroes[won ? loser : winner],
+        onTitle: () => setStage(1),
+        onReady: () => setStage(2),
+      }),
+    [],
+  )
+  return (
+    <div className="hasil" data-kalah={won ? undefined : ''}>
+      {stage > 0 && (
+        <>
+          <h1 aria-live="polite">{solo ? (won ? 'Kamu menang!' : 'Kamu kalah') : `Pemain ${winner + 1} menang!`}</h1>
+          <p>
+            <b>{HEROES[heroes[winner]].name}</b> unggul {wins[winner]}–{wins[loser]} atas <b>{HEROES[heroes[loser]].name}</b>
+          </p>
+          {/* Tempatnya sudah disediakan sejak awal supaya judul tidak bergeser saat tombol muncul */}
+          <nav data-tunggu={stage > 1 ? undefined : ''}>
+            <button type="button" className="papan papan-siap" onClick={onAgain}>
+              <span><b>{won ? 'Main lagi' : 'Coba lagi'}</b></span>
+            </button>
+            <button type="button" className="papan" onClick={onPick}>
+              <span><b>Ganti pahlawan</b></span>
+            </button>
+          </nav>
+        </>
       )}
     </div>
   )
