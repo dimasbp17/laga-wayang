@@ -1,5 +1,5 @@
 import type { MoveId } from './heroes.ts'
-import { canUlti, FULL, GROUND, isHidden, moveOf, NO_INPUT, type Input, type World } from './logic.ts'
+import { canUlti, FULL, GROUND, isHidden, moveOf, SHOTS, NO_INPUT, type Input, type World } from './logic.ts'
 
 export type Level = 'mudah' | 'sedang' | 'sulit'
 export const LEVELS: { id: Level; name: string }[] = [
@@ -8,11 +8,11 @@ export const LEVELS: { id: Level; name: string }[] = [
   { id: 'sulit', name: 'Sulit' },
 ]
 
-/** react = jeda antar keputusan (frame); sisanya peluang 0–1 */
-const SKILL: Record<Level, { react: number; guard: number; attack: number; special: number }> = {
-  mudah: { react: 34, guard: 0.12, attack: 0.4, special: 0.18 },
-  sedang: { react: 19, guard: 0.4, attack: 0.7, special: 0.45 },
-  sulit: { react: 9, guard: 0.68, attack: 0.9, special: 0.75 },
+/** react = jeda antar keputusan, spot = jeda melirik lawan yang menghilang (frame); sisanya peluang 0–1 */
+const SKILL: Record<Level, { react: number; spot: number; guard: number; attack: number; special: number }> = {
+  mudah: { react: 34, spot: 45, guard: 0.12, attack: 0.4, special: 0.18 },
+  sedang: { react: 19, spot: 30, guard: 0.4, attack: 0.7, special: 0.45 },
+  sulit: { react: 9, spot: 15, guard: 0.68, attack: 0.9, special: 0.75 },
 }
 
 export interface Mind {
@@ -20,8 +20,12 @@ export interface Mind {
   plan: Input
   /** Tempat lawan terakhir terlihat */
   seen: { x: number; y: number } | null
+  /** Kapan melirik lagi lawan yang menghilang */
+  spot: number
+  /** Ancaman besar terakhir yang sudah disadari (jurus atau panah lawan) */
+  alarm: object | null
 }
-export const newMind = (): Mind => ({ until: 0, plan: NO_INPUT, seen: null })
+export const newMind = (): Mind => ({ until: 0, plan: NO_INPUT, seen: null, spot: 0, alarm: null })
 
 /** Lawan komputer: mengambil keputusan baru setiap beberapa frame, seperti manusia yang butuh waktu bereaksi. */
 export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
@@ -32,16 +36,27 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
   // Tombol serang ditekan berulang, bukan ditahan
   const pulse = w.t % 6 < 3
   const act = (p: Input): Input => ({ ...p, light: p.light && pulse, skill: p.skill && pulse, skill2: p.skill2 && pulse, ulti: p.ulti && pulse })
-  if (w.t < mind.until) return act(mind.plan)
-
   const me = w.f[i]
   const foe = w.f[i ? 0 : 1]
   const s = SKILL[level]
+  // Tukikan, pamungkas yang memukul, dan panah penembus mudah terlihat, jadi rencana lama segera ditinggalkan
+  const blow = foe.act && !isHidden(foe) && (foe.act.dive || (foe.act.id === 'ulti' && foe.hero.moves.ulti.hits.length > 0)) ? foe.act : null
+  const piercer = w.shots.find((q) => q.owner !== i && SHOTS[q.kind].hit.pierce === 1 && Math.sign(q.vx) === Math.sign(me.x - q.x) && Math.abs(q.x - me.x) < 420)
+  const threat = piercer ?? blow
+  if (threat && threat !== mind.alarm) {
+    mind.alarm = threat
+    mind.until = Math.min(mind.until, w.t + Math.round(s.react * 0.35))
+  }
+  if (w.t < mind.until) return act(mind.plan)
+
   const { ai } = me.hero
   const roll = (p: number) => Math.random() < p
-  // Lawan yang menghilang hanya bisa dikira-kira dari tempat terakhirnya
+  // Lawan yang menghilang masih tampak samar, jadi letaknya diketahui lagi setiap beberapa saat, seperti mata manusia
   const lost = isHidden(foe)
-  if (!lost || !mind.seen) mind.seen = { x: foe.x, y: foe.y }
+  if (!lost || !mind.seen || w.t >= mind.spot) {
+    mind.seen = { x: foe.x, y: foe.y }
+    mind.spot = w.t + s.spot
+  }
   const { seen } = mind
   const dx = seen.x - me.x
   const far = Math.abs(dx)
@@ -62,17 +77,35 @@ export function think(w: World, i: 0 | 1, level: Level, mind: Mind): Input {
   }
   const helpless = foe.down > 0 || foe.inv > 0
 
-  if ((swinging || arrow) && roll(s.guard)) {
+  /**
+   * Saat yang tepat. Selagi lawan jatuh, efek penguat bisa dinyalakan dengan aman, dan bidikan lama (Kunta)
+   * sempat dilepas asal jaraknya cukup. Zirah disimpan sampai lawan bisa menyerang lagi.
+   */
+  const timely = (id: MoveId) => {
+    const { buff, once } = me.hero.moves[id]
+    return !helpless || (buff ? !buff.taken : !!once && foe.down > 12 && far > 170)
+  }
+  const ultiReach = reach(ai.ulti) || (helpless && timely('ulti'))
+
+  if (piercer && me.ground && roll(s.guard)) {
+    // Tidak bisa ditangkis: loncati
+    plan.jump = true
+    plan.x = dir
+    hold = 12
+  } else if (blow && far < 260 && roll(s.guard)) {
+    plan.guard = true
+    hold = 24
+  } else if ((swinging || (arrow && !piercer)) && roll(s.guard)) {
     if (arrow && roll(0.45)) {
       plan.jump = true
       plan.x = dir
     } else plan.guard = true
     hold = 14 + Math.random() * 12
-  } else if (me.energy >= FULL && canUlti(me) && !helpless && reach(ai.ulti) && (level_ || free('ulti')) && me.hp <= me.hero.hp * (ai.ultiBelow ?? 1) && roll(s.special)) {
+  } else if (me.energy >= FULL && canUlti(me) && timely('ulti') && ultiReach && (level_ || free('ulti')) && me.hp <= me.hero.hp * (ai.ultiBelow ?? 1) && roll(ai.ultiBelow ? Math.max(0.6, s.special) : s.special)) {
     plan.ulti = true
   } else if (me.cooldown.skill <= 0 && !helpless && reach(ai.skill) && (level_ || free('skill')) && roll(s.special)) {
     plan.skill = true
-  } else if (me.cooldown.skill2 <= 0 && !helpless && reach(ai.skill2) && (level_ || free('skill2')) && roll(s.special)) {
+  } else if (me.cooldown.skill2 <= 0 && timely('skill2') && reach(ai.skill2) && (level_ || free('skill2')) && roll(s.special)) {
     plan.skill2 = true
   } else if (far < ai.light && level_ && !helpless) {
     if (roll(s.attack)) {

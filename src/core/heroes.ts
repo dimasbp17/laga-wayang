@@ -210,7 +210,7 @@ export const HEROES: Record<HeroId, Hero> = {
       },
       ulti: { ...castUlti('Pancasona', { id: 'pancasona', dur: 480, revive: 0.3 }), once: true },
     },
-    ai: { light: 80, skill: [50, 190], skill2: [90, 330], ulti: [0, 900], keep: 0, ultiBelow: 0.45 },
+    ai: { light: 80, skill: [50, 190], skill2: [90, 330], ulti: [0, 900], keep: 0, ultiBelow: 0.24 },
     stats: { kuat: 5, cepat: 2, tahan: 4 },
   },
   karna: {
@@ -224,7 +224,7 @@ export const HEROES: Record<HeroId, Hero> = {
       // Satu tembakan maut: membidik satu detik tanpa kebal, batal kalau terkena serangan
       ulti: { name: 'Kunta Wijayadanu', dur: 98, hits: [], once: true, motion: [{ from: 0, to: 70, vx: 0, vy: 0, float: true }], shots: [{ at: 60, kind: 'kunta' }] },
     },
-    ai: { light: 60, skill: [120, 700], skill2: [0, 330], ulti: [260, 800], keep: 230 },
+    ai: { light: 60, skill: [120, 700], skill2: [0, 330], ulti: [330, 900], keep: 230 },
     stats: { kuat: 4, cepat: 3, tahan: 4 },
   },
 }

@@ -108,7 +108,7 @@ export interface World {
 }
 
 /** `power` = besar efek & bunyi; `clash` = panah biasa, saling menghapus bila bertemu */
-const SHOTS: Record<ShotKind, { r: number; speed: number; power: number; clash?: boolean; hit: Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce'> }> = {
+export const SHOTS: Record<ShotKind, { r: number; speed: number; power: number; clash?: boolean; hit: Pick<Hit, 'dmg' | 'stun' | 'kb' | 'knock' | 'pierce'> }> = {
   sarotama: { r: 12, speed: 12.5, power: 8, clash: true, hit: { dmg: 4, stun: 20, kb: [2.5, -1] } },
   pasopati: { r: 34, speed: 17, power: 30, hit: { dmg: 32, stun: 34, kb: [12, -7], knock: true, pierce: 1 } },
   wave: { r: 34, speed: 8.5, power: 18, hit: { dmg: 8, stun: 30, kb: [7, -9], knock: true } },
